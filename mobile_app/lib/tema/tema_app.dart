@@ -151,8 +151,9 @@ ThemeData construirTema(Brightness brillo) {
     seedColor: azulInstitucionalLoja,
     brightness: brillo,
   );
-  final SimertEstadoColors estados =
-      esOscuro ? SimertEstadoColors.oscuro : SimertEstadoColors.claro;
+  final SimertEstadoColors estados = esOscuro
+      ? SimertEstadoColors.oscuro
+      : SimertEstadoColors.claro;
   final ThemeData base = ThemeData(colorScheme: esquema, useMaterial3: true);
 
   return base.copyWith(
@@ -187,12 +188,9 @@ ThemeData construirTema(Brightness brillo) {
       indicatorColor: esquema.secondaryContainer,
       elevation: 3,
       labelTextStyle: WidgetStateProperty.resolveWith((estadosWidget) {
-        final bool seleccionado =
-            estadosWidget.contains(WidgetState.selected);
+        final bool seleccionado = estadosWidget.contains(WidgetState.selected);
         return base.textTheme.labelMedium?.copyWith(
-          color: seleccionado
-              ? esquema.onSurface
-              : esquema.onSurfaceVariant,
+          color: seleccionado ? esquema.onSurface : esquema.onSurfaceVariant,
           fontWeight: seleccionado ? FontWeight.w700 : FontWeight.w500,
         );
       }),
@@ -239,17 +237,13 @@ ThemeData construirTema(Brightness brillo) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

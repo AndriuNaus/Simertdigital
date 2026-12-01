@@ -8,11 +8,7 @@ import '../tema/tema_app.dart';
 /// Fondo y texto salen de [SimertEstadoColors]; la tipografía, de
 /// `Theme.of(context).textTheme`. El par de colores cumple WCAG AA.
 class InsigniaEstado extends StatelessWidget {
-  const InsigniaEstado({
-    super.key,
-    required this.estado,
-    this.densa = false,
-  });
+  const InsigniaEstado({super.key, required this.estado, this.densa = false});
 
   final EstadoSimert estado;
 
@@ -22,8 +18,7 @@ class InsigniaEstado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final SimertEstadoColors colores =
-        tema.extension<SimertEstadoColors>()!;
+    final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
     final ({Color fondo, Color texto}) par = colores.coloresPara(estado);
 
     return Container(
@@ -42,10 +37,10 @@ class InsigniaEstado extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: (densa ? tema.textTheme.labelSmall : tema.textTheme.labelMedium)
             ?.copyWith(
-          color: par.texto,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
-        ),
+              color: par.texto,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
       ),
     );
   }

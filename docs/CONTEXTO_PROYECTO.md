@@ -19,4 +19,4 @@
 ## 3. Registro de Avances y Decisiones (Actualizar en cada sesión)
 - **[2026-11-28] TS-01 Completado:** Pipeline KDD finalizado con 3,157 registros y 86 features.
 - **[2026-11-30] TS-02 En Progreso:** Especificación SRS GA-2.1 redactada; pendiente generar `docs/openapi.yaml` y diagrama C4 para cerrar `TS-02`.
-- **[2026-11-30] TS-04 En Progreso (GPE S6):** app Flutter en `mobile_app/` con tema M3 seed `#004B87`, `construirTema(Brightness)`, `ThemeExtension<SimertEstadoColors>` (contraste verificado en `test/tema_contraste_test.dart`), selector Sistema/Claro/Oscuro y pantallas responsivas Principal (600 dp), Conductor (480 dp) y Controlador (840 dp). `flutter analyze` limpio y 14 pruebas en verde. Backend y base de datos sin cambios.
+- **[2026-11-30] TS-04 En Progreso (GPE S6):** app Flutter en `mobile_app/` con tema M3 seed `#004B87`, `construirTema(Brightness)`, `ThemeExtension<SimertEstadoColors>` (contraste verificado en `test/tema_contraste_test.dart`), selector Sistema/Claro/Oscuro y pantallas responsivas Principal (600 dp), Conductor (480 dp) y Controlador (840 dp). `flutter analyze` limpio y 27 pruebas en verde. Backend y base de datos sin cambios.

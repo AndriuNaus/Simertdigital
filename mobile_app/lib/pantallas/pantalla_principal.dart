@@ -26,8 +26,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   /// Element y las pestañas perderían scroll, búsqueda y selección; con la
   /// key el Element se reutiliza (reparenting) y el estado sobrevive a la
   /// rotación o al cambio de tamaño de ventana.
-  final GlobalKey _clavePilaPestanas =
-      GlobalKey(debugLabel: 'pila-pestanas-simert');
+  final GlobalKey _clavePilaPestanas = GlobalKey(
+    debugLabel: 'pila-pestanas-simert',
+  );
 
   void _seleccionarPestana(int indice) {
     if (indice == _indice) {
@@ -79,10 +80,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             ),
           ],
         ),
-        actions: const <Widget>[
-          SelectorTema(),
-          SizedBox(width: 8),
-        ],
+        actions: const <Widget>[SelectorTema(), SizedBox(width: 8)],
       ),
       // SafeArea: Android 15/16 dibuja de borde a borde; el contenido respeta
       // barra de estado, navegación y recortes (notch).

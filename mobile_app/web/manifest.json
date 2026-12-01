@@ -1,11 +1,11 @@
 {
-    "name": "simert_movil",
-    "short_name": "simert_movil",
+    "name": "SIMERT Digital",
+    "short_name": "SIMERT",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "SIMERT Digital con NFC — Municipio de Loja.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

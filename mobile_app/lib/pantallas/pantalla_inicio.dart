@@ -25,8 +25,8 @@ class PantallaInicio extends StatelessWidget {
     final String claseVentana = anchoVentana < 600
         ? 'Compact'
         : anchoVentana < 840
-            ? 'Medium'
-            : 'Expanded';
+        ? 'Medium'
+        : 'Expanded';
     final String navegacion = anchoVentana < 600
         ? 'NavigationBar inferior'
         : 'NavigationRail lateral';
@@ -211,8 +211,10 @@ class PantallaInicio extends StatelessWidget {
 class _Indicadores extends StatelessWidget {
   const _Indicadores();
 
-  static const List<({IconData icono, String etiqueta, String valor, String detalle})>
-      _kpis = <({IconData icono, String etiqueta, String valor, String detalle})>[
+  static const List<
+    ({IconData icono, String etiqueta, String valor, String detalle})
+  >
+  _kpis = <({IconData icono, String etiqueta, String valor, String detalle})>[
     (
       icono: Icons.pie_chart_outline,
       etiqueta: 'Ocupación Zona A',
@@ -251,8 +253,8 @@ class _Indicadores extends StatelessWidget {
         final int columnas = restricciones.maxWidth >= 760
             ? 4
             : restricciones.maxWidth >= 460
-                ? 2
-                : 1;
+            ? 2
+            : 1;
         final double ancho =
             (restricciones.maxWidth - separacion * (columnas - 1)) / columnas;
 

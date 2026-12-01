@@ -18,10 +18,8 @@ Widget _conTamano(
     theme: construirTema(brillo),
     builder: (context, child) {
       return MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          size: tamano,
-          textScaler: TextScaler.linear(escala),
-        ),
+        data: MediaQuery.of(context)
+            .copyWith(size: tamano, textScaler: TextScaler.linear(escala)),
         child: child!,
       );
     },
@@ -75,13 +73,15 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    final TextField campoReconstruido =
-        tester.widget<TextField>(find.byType(TextField));
+    final TextField campoReconstruido = tester.widget<TextField>(
+      find.byType(TextField),
+    );
     expect(campoReconstruido.controller?.text, 'PBX');
   });
 
-  testWidgets('el selector de la AppBar alterna Sistema, Claro y Oscuro',
-      (tester) async {
+  testWidgets('el selector de la AppBar alterna Sistema, Claro y Oscuro', (
+    tester,
+  ) async {
     _configurarVista(tester, const Size(400, 900));
 
     await tester.pumpWidget(const SimertApp());
@@ -118,8 +118,9 @@ void main() {
     );
   });
 
-  testWidgets('la tarjeta de sesión pasa de Column a Row en 480 dp',
-      (tester) async {
+  testWidgets('la tarjeta de sesión pasa de Column a Row en 480 dp', (
+    tester,
+  ) async {
     // 551 dp de ventana => 551 - 32 (pantalla) - 40 (tarjeta) = 479 dp.
     _configurarVista(tester, const Size(551, 1200));
     await tester.pumpWidget(
@@ -131,8 +132,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final double yEstadoApilado = tester.getTopLeft(find.text('Estado')).dy;
-    final double yTiempoApilado =
-        tester.getTopLeft(find.text('Tiempo restante')).dy;
+    final double yTiempoApilado = tester
+        .getTopLeft(find.text('Tiempo restante'))
+        .dy;
     expect(yTiempoApilado, greaterThan(yEstadoApilado));
 
     // 553 dp de ventana => 481 dp disponibles: los bloques van en fila.
@@ -146,13 +148,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final double yEstadoFila = tester.getTopLeft(find.text('Estado')).dy;
-    final double yTiempoFila =
-        tester.getTopLeft(find.text('Tiempo restante')).dy;
+    final double yTiempoFila = tester
+        .getTopLeft(find.text('Tiempo restante'))
+        .dy;
     expect((yTiempoFila - yEstadoFila).abs(), lessThan(4));
   });
 
-  testWidgets('el controlador conserva el vehículo seleccionado al girar',
-      (tester) async {
+  testWidgets('el controlador conserva el vehículo seleccionado al girar', (
+    tester,
+  ) async {
     _configurarVista(tester, const Size(1100, 800));
 
     await tester.pumpWidget(
@@ -177,8 +181,9 @@ void main() {
     expect(find.text('LBA-5678'), findsWidgets);
   });
 
-  testWidgets('la búsqueda del controlador filtra por placa y por NFC',
-      (tester) async {
+  testWidgets('la búsqueda del controlador filtra por placa y por NFC', (
+    tester,
+  ) async {
     _configurarVista(tester, const Size(400, 900));
     await tester.pumpWidget(
       _conTamano(
@@ -201,48 +206,58 @@ void main() {
     expect(find.text('PCD-9081'), findsNothing);
   });
 
+  testWidgets('en compacto el detalle del controlador se abre en hoja modal', (
+    tester,
+  ) async {
+    _configurarVista(tester, const Size(400, 800));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaClaro,
+        home: const Scaffold(body: PantallaControlador()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('PCD-9081'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Datos del vehículo'), findsOneWidget);
+    expect(find.text('Ana Toledo'), findsOneWidget);
+  });
+
   for (final Brightness brillo in Brightness.values) {
-    for (final ({String nombre, Widget pantalla}) caso in <
-        ({String nombre, Widget pantalla})>[
-      (
-        nombre: 'principal',
-        pantalla: const PantallaPrincipal(),
-      ),
-      (
-        nombre: 'conductor',
-        pantalla: const Scaffold(body: PantallaConductor()),
-      ),
-      (
-        nombre: 'controlador',
-        pantalla: const Scaffold(body: PantallaControlador()),
-      ),
-    ]) {
-      for (final ({String nombre, Size tamano}) formato in <
-          ({String nombre, Size tamano})>[
-        (nombre: 'horizontal', tamano: const Size(720, 360)),
-        (nombre: 'compacto', tamano: const Size(360, 640)),
-      ]) {
-        testWidgets(
-          '${caso.nombre} no desborda con textScaler 2.0 en '
-          '${formato.nombre} (${brillo.name})',
-          (tester) async {
-            _configurarVista(tester, formato.tamano);
-            await tester.pumpWidget(
-              _conTamano(
-                caso.pantalla,
-                tamano: formato.tamano,
-                escala: 2,
-                brillo: brillo,
-              ),
-            );
-            await tester.pumpAndSettle();
-            final Object? excepcion = tester.takeException();
-            if (excepcion is FlutterError) {
-              debugDumpRenderTree();
-            }
-            expect(excepcion, isNull);
-          },
-        );
+    for (final ({String nombre, Widget pantalla}) caso
+        in <({String nombre, Widget pantalla})>[
+          (nombre: 'principal', pantalla: const PantallaPrincipal()),
+          (
+            nombre: 'conductor',
+            pantalla: const Scaffold(body: PantallaConductor()),
+          ),
+          (
+            nombre: 'controlador',
+            pantalla: const Scaffold(body: PantallaControlador()),
+          ),
+        ]) {
+      for (final ({String nombre, Size tamano}) formato
+          in <({String nombre, Size tamano})>[
+            (nombre: 'horizontal', tamano: const Size(720, 360)),
+            (nombre: 'compacto', tamano: const Size(360, 640)),
+            (nombre: 'tablet', tamano: const Size(900, 700)),
+          ]) {
+        testWidgets('${caso.nombre} no desborda con textScaler 2.0 en '
+            '${formato.nombre} (${brillo.name})', (tester) async {
+          _configurarVista(tester, formato.tamano);
+          await tester.pumpWidget(
+            _conTamano(
+              caso.pantalla,
+              tamano: formato.tamano,
+              escala: 2,
+              brillo: brillo,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
       }
     }
   }

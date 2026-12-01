@@ -44,11 +44,13 @@ class _PantallaControladorState extends State<PantallaControlador> {
     if (consulta.isEmpty) {
       return _vehiculos;
     }
-    return _vehiculos.where((vehiculo) {
-      return vehiculo.placa.toLowerCase().contains(consulta) ||
-          vehiculo.nfcUid.toLowerCase().contains(consulta) ||
-          vehiculo.propietario.toLowerCase().contains(consulta);
-    }).toList(growable: false);
+    return _vehiculos
+        .where((vehiculo) {
+          return vehiculo.placa.toLowerCase().contains(consulta) ||
+              vehiculo.nfcUid.toLowerCase().contains(consulta) ||
+              vehiculo.propietario.toLowerCase().contains(consulta);
+        })
+        .toList(growable: false);
   }
 
   VehiculoFiscalizado? get _seleccionado {
@@ -76,7 +78,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
     }
   }
 
-  void _simularLecturaNfc(BuildContext context) {
+  void _simularLecturaNfc({required bool abrirHoja}) {
     // Simula acercar el teléfono al sticker del parabrisas.
     final VehiculoFiscalizado vehiculo =
         _vehiculos[(_lecturasNfc + 2) % _vehiculos.length];
@@ -86,7 +88,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
       _controladorBusqueda.clear();
       _placaSeleccionada = vehiculo.placa;
     });
-    if (MediaQuery.sizeOf(context).width < 840) {
+    if (abrirHoja) {
       _abrirDetalle(vehiculo);
     }
   }
@@ -120,7 +122,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
           final bool maestroDetalle = restricciones.maxWidth >= 840;
 
           return maestroDetalle
-              ? _vistaMaestroDetalle(context, filtrados, seleccionado)
+              ? _vistaMaestroDetalle(filtrados, seleccionado)
               : _vistaCompacta(context, filtrados, seleccionado);
         },
       ),
@@ -167,7 +169,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: () => _simularLecturaNfc(context),
+                onPressed: () => _simularLecturaNfc(abrirHoja: true),
                 icon: const Icon(Icons.nfc),
                 label: const Text('Leer sticker NFC'),
               ),
@@ -223,8 +225,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
                   onTap: () => _seleccionar(vehiculo, abrirHoja: true),
                 );
               },
-              separatorBuilder: (context, indice) =>
-                  const SizedBox(height: 8),
+              separatorBuilder: (context, indice) => const SizedBox(height: 8),
             ),
           ),
       ],
@@ -232,7 +233,6 @@ class _PantallaControladorState extends State<PantallaControlador> {
   }
 
   Widget _vistaMaestroDetalle(
-    BuildContext context,
     List<VehiculoFiscalizado> filtrados,
     VehiculoFiscalizado? seleccionado,
   ) {
@@ -260,7 +260,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
                       consulta: _consulta,
                       onChanged: _cambiarConsulta,
                       onLimpiar: _limpiarBusqueda,
-                      onLeerNfc: () => _simularLecturaNfc(context),
+                      onLeerNfc: () => _simularLecturaNfc(abrirHoja: false),
                       vehiculos: filtrados,
                       placaSeleccionada: _placaSeleccionada,
                       onSeleccionar: (vehiculo) =>
@@ -270,9 +270,7 @@ class _PantallaControladorState extends State<PantallaControlador> {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Card(
-                    child: _DetalleVehiculo(vehiculo: seleccionado),
-                  ),
+                  child: Card(child: _DetalleVehiculo(vehiculo: seleccionado)),
                 ),
               ],
             ),
@@ -375,8 +373,7 @@ class _PanelLista extends StatelessWidget {
                   onTap: () => onSeleccionar(vehiculo),
                 );
               },
-              separatorBuilder: (context, indice) =>
-                  const SizedBox(height: 8),
+              separatorBuilder: (context, indice) => const SizedBox(height: 8),
             ),
           ),
       ],
@@ -427,8 +424,7 @@ class _ResumenEstados extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final SimertEstadoColors colores =
-        tema.extension<SimertEstadoColors>()!;
+    final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
 
     return Wrap(
       spacing: 8,
@@ -553,10 +549,7 @@ class _TileVehiculo extends StatelessWidget {
 }
 
 class _TarjetaSeleccion extends StatelessWidget {
-  const _TarjetaSeleccion({
-    required this.vehiculo,
-    required this.onVerDetalle,
-  });
+  const _TarjetaSeleccion({required this.vehiculo, required this.onVerDetalle});
 
   final VehiculoFiscalizado vehiculo;
   final VoidCallback onVerDetalle;
@@ -661,10 +654,10 @@ class _ContenidoDetalle extends StatelessWidget {
     final ThemeData tema = Theme.of(context);
     final ColorScheme esquema = tema.colorScheme;
     final TextTheme textos = tema.textTheme;
-    final SimertEstadoColors colores =
-        tema.extension<SimertEstadoColors>()!;
-    final ({Color fondo, Color texto}) par =
-        colores.coloresPara(vehiculo.estado);
+    final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
+    final ({Color fondo, Color texto}) par = colores.coloresPara(
+      vehiculo.estado,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -776,9 +769,9 @@ class _ContenidoDetalle extends StatelessWidget {
                   child: Text(
                     vehiculo.estado == EstadoSimert.vencido
                         ? 'Infracción: 16–30 min = \$3; 31–60 min = \$5 + cepo; '
-                            '61–120 min = \$10 + cepo; > 121 min = \$40 + grúa.'
+                              '61–120 min = \$10 + cepo; > 121 min = \$40 + grúa.'
                         : 'Dentro de los 15 minutos de gracia de la '
-                            'Ordenanza 050-2022. Aún no se marca infracción.',
+                              'Ordenanza 050-2022. Aún no se marca infracción.',
                     softWrap: true,
                     style: textos.bodySmall?.copyWith(
                       color: par.texto,

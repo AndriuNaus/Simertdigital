@@ -36,5 +36,5 @@
   institucional `#004B87`, `ThemeExtension<SimertEstadoColors>` con contraste WCAG AAA,
   selector `ValueNotifier<ThemeMode>` en la AppBar y tres pantallas responsivas:
   Principal (Anderson, 600 dp), Conductor (Hector, 480 dp) y Controlador
-  (Carlo, 840 dp). `flutter analyze` sin observaciones y 14 pruebas en verde.
+  (Carlo, 840 dp). `flutter analyze` sin observaciones y 27 pruebas en verde.
   Sin cambios en `backend/` ni `database/`.

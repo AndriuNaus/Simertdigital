@@ -74,8 +74,9 @@ class _PantallaConductorState extends State<PantallaConductor> {
         .difference(sesion.inicio)
         .inMinutes
         .clamp(0, sesion.maximoMinutos);
-    final double costo =
-        double.parse((minutos / 60 * sesion.tarifaHora).toStringAsFixed(2));
+    final double costo = double.parse(
+      (minutos / 60 * sesion.tarifaHora).toStringAsFixed(2),
+    );
     setState(() {
       _saldo = (_saldo - costo).clamp(0, double.infinity).toDouble();
       _sesion = null;
@@ -86,9 +87,9 @@ class _PantallaConductorState extends State<PantallaConductor> {
   Future<void> _recargar() async {
     final ({double monto, String codigo})? orden =
         await showDialog<({double monto, String codigo})>(
-      context: context,
-      builder: (context) => const DialogoRecarga(),
-    );
+          context: context,
+          builder: (context) => const DialogoRecarga(),
+        );
     if (!mounted || orden == null) {
       return;
     }
@@ -305,7 +306,11 @@ class _PantallaConductorState extends State<PantallaConductor> {
                 Card(
                   child: Column(
                     children: <Widget>[
-                      for (int i = 0; i < movimientosDemo.length; i++) ...<Widget>[
+                      for (
+                        int i = 0;
+                        i < movimientosDemo.length;
+                        i++
+                      ) ...<Widget>[
                         if (i > 0) const Divider(),
                         _FilaMovimiento(movimiento: movimientosDemo[i]),
                       ],
@@ -377,8 +382,7 @@ class _TarjetaSesion extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 InsigniaEstado(
-                  estado:
-                      activa ? EstadoSimert.activo : EstadoSimert.sinSesion,
+                  estado: activa ? EstadoSimert.activo : EstadoSimert.sinSesion,
                 ),
               ],
             ),
@@ -405,15 +409,14 @@ class _TarjetaSesion extends StatelessWidget {
                       icono: Icons.timer_outlined,
                       etiqueta: 'Tiempo restante',
                       valor: formatoDuracion(
-                        Duration(
-                          minutes: sesionActual.minutosRestantes(ahora),
-                        ),
+                        Duration(minutes: sesionActual.minutosRestantes(ahora)),
                       ),
                     ),
                     _BloqueSesion(
                       icono: Icons.local_parking_outlined,
                       etiqueta: 'Zona y tarifa',
-                      valor: '${sesionActual.zona} · '
+                      valor:
+                          '${sesionActual.zona} · '
                           '${formatoMoneda(sesionActual.tarifaHora)}/h',
                     ),
                   ];
@@ -527,13 +530,16 @@ class _BloqueSesion extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        if (child != null) child! else Text(
-          valor ?? '',
-          softWrap: true,
-          style: tema.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+        if (child != null)
+          child!
+        else
+          Text(
+            valor ?? '',
+            softWrap: true,
+            style: tema.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -617,9 +623,7 @@ class _FilaMovimiento extends StatelessWidget {
             '${esCredito ? '+' : '-'}'
             '${formatoMoneda(movimiento.monto.abs())}',
             softWrap: true,
-            style: textos.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: textos.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -690,8 +694,9 @@ class _DialogoRecargaState extends State<DialogoRecarga> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _controladorMonto,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               textInputAction: TextInputAction.done,
               decoration: const InputDecoration(
                 labelText: 'Monto (USD)',
@@ -743,10 +748,7 @@ class _DialogoRecargaState extends State<DialogoRecarga> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
-        FilledButton(
-          onPressed: _confirmar,
-          child: const Text('Generar orden'),
-        ),
+        FilledButton(onPressed: _confirmar, child: const Text('Generar orden')),
       ],
     );
   }

@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 /// Etiqueta suave (no semántica de estado) construida solo con el
 /// `ColorScheme` del tema. Se usa para "NFC vinculado", "Zona A", etc.
 class EtiquetaSuave extends StatelessWidget {
-  const EtiquetaSuave({
-    super.key,
-    required this.icono,
-    required this.texto,
-  });
+  const EtiquetaSuave({super.key, required this.icono, required this.texto});
 
   final IconData icono;
   final String texto;

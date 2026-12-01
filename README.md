@@ -62,7 +62,13 @@ con `flutter test test/tema_contraste_test.dart`.
 ### 4. Capturas para la defensa (4 por pantalla)
 
 Guardar las imágenes en `docs/capturas/gpe-s6/` con los nombres indicados y reemplazar cada
-espacio. Para la captura de **texto 200 %**: Ajustes de Android → Pantalla → Tamaño de fuente
+espacio por la imagen con esta sintaxis (ejemplo de la primera celda):
+
+```markdown
+![Claro](docs/capturas/gpe-s6/pantalla-principal-claro.png)
+```
+
+Para la captura de **texto 200 %**: Ajustes de Android → Pantalla → Tamaño de fuente
 → máximo (o `textScaler: TextScaler.linear(2.0)` en una prueba).
 
 #### Pantalla 1 — Principal (Anderson Bustos)
@@ -90,7 +96,7 @@ cd mobile_app
 flutter pub get
 flutter run                 # Android 10+; también sirve: flutter run -d chrome
 flutter analyze             # debe terminar con "No issues found!"
-flutter test                # 14 pruebas: contraste, navegación, rotación y overflow
+flutter test                # 27 pruebas: contraste, navegación, rotación y overflow
 ```
 
 Pruebas incluidas:
@@ -98,8 +104,8 @@ Pruebas incluidas:
 - `test/tema_contraste_test.dart`: AA de texto y badges, e impresión de razones para esta tabla.
 - `test/pantallas_test.dart`: barra vs riel, persistencia de pestañas con `GlobalKey`,
   selector Sistema/Claro/Oscuro, `Column`→`Row` en 480 dp, maestro-detalle y selección
-  conservada al girar, búsqueda por placa/NFC y ausencia de overflow con `textScaler 2.0`
-  en horizontal (claro y oscuro).
+  conservada al girar, búsqueda por placa/NFC, hoja modal de detalle y ausencia de
+  overflow con `textScaler 2.0` en horizontal, compacto y tablet (claro y oscuro).
 
 ### 6. Robustez aplicada
 

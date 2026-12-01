@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 ///
 /// Se inicializa en [ThemeMode.system] y lo consume `MaterialApp` mediante
 /// `ValueListenableBuilder`; el selector de la AppBar solo cambia su valor.
-final ValueNotifier<ThemeMode> notificadorTema =
-    ValueNotifier<ThemeMode>(ThemeMode.system);
+final ValueNotifier<ThemeMode> notificadorTema = ValueNotifier<ThemeMode>(
+  ThemeMode.system,
+);
 
 String etiquetaModoTema(ThemeMode modo) {
   return switch (modo) {

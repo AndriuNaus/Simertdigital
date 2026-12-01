@@ -52,12 +52,11 @@ void main() {
     test('badges de estado cumplen WCAG AA en ambos modos', () {
       for (final Brightness brillo in Brightness.values) {
         final ThemeData tema = construirTema(brillo);
-        final SimertEstadoColors colores =
-            tema.extension<SimertEstadoColors>()!;
+        final SimertEstadoColors colores = tema
+            .extension<SimertEstadoColors>()!;
 
         for (final EstadoSimert estado in EstadoSimert.values) {
-          final ({Color fondo, Color texto}) par =
-              colores.coloresPara(estado);
+          final ({Color fondo, Color texto}) par = colores.coloresPara(estado);
           final double razon = SimertEstadoColors.razonContraste(
             par.texto,
             par.fondo,
@@ -73,8 +72,7 @@ void main() {
           expect(
             razon,
             greaterThanOrEqualTo(4.5),
-            reason:
-                '${estado.etiqueta} no cumple AA en modo ${brillo.name}',
+            reason: '${estado.etiqueta} no cumple AA en modo ${brillo.name}',
           );
         }
       }
