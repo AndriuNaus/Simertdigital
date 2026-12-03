@@ -19,7 +19,7 @@
 | **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | Por Hacer |
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0008` de `docs/MODELO_DATOS.md` ejecutables, índices GIST, `UNIQUE` parcial de NFC activo y sesión activa, `UNIQUE(numero_comprobante)` y seeds de los 11 tramos. | Carlo Carrión | Codex | 05/12/2026 | 08/12/2026 | Alta | Por Hacer |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (hoy solo mocks). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
-| **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth`, `/wallet/topup-request`, `/parking/start` (por geocerca GPS sin re-escanear NFC) y `/parking/stop` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 09/12/2026 | 16/12/2026 | Alta | Por Hacer |
+| **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth/*` (login, registro, recuperación), `POST /billetera/recargas`, `POST /parqueos` (por geocerca GPS sin re-escanear NFC) y `POST /parqueos/{id}/finalizar` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 09/12/2026 | 16/12/2026 | Alta | Por Hacer |
 | **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | Por Hacer |
 | **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15 m). | Hector Campoverde | Claude | 19/12/2026 | 26/12/2026 | Alta | Por Hacer |
 | **TS-17** | Sprint 2: Core NFC y API | Minería / Backend IA | Pipeline IA para extracción y parseo de notificaciones bancarias por correo | Extractor con LLM/Pydantic procesando correos bancarios oficiales: extrae monto, fecha, referencia y código de orden con precisión >= 98%. | Anderson Bustos | Gemini | 19/12/2026 | 27/12/2026 | Alta | Por Hacer |
@@ -92,6 +92,13 @@
   TS-06 y TS-17 quedan desbloqueadas. **Reordenamiento:** TS-05 pasa a
   prioridad Alta y antes de TS-03; TS-17/TS-18 se mueven después de TS-06.
   Revisión pendiente del equipo el 04/12.
+
+- **[2026-12-03] Contrato v1.1.0 (bajo TS-02):** se agregaron 6 rutas y 1
+  operación nueva (registro, recuperación de contraseña, resumen y lista de
+  verificaciones del controlador, novedades y foto de evidencia), el
+  `codigo_impreso` del sticker y 3 tablas (`recuperaciones_contrasena`,
+  `turnos_controlador`, `verificaciones`). TS-03 debe incluirlas en sus
+  migraciones; TS-06 y TS-10 las implementan.
 
 - **Pendiente de evidencia:** TS-01 figura como completada según el reporte de
   Anderson, pero el notebook no está en el repositorio (`analytics_kdd/` no

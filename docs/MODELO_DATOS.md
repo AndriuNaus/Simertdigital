@@ -27,6 +27,9 @@ usuarios 1───N vehiculos 1───1 nfc_tags (activo)
     │
     ├──1 billeteras 1──N movimientos_billetera
     ├──N ordenes_recarga 1──1 comprobantes_bancarios
+    ├──N recuperaciones_contrasena
+    ├──N turnos_controlador N───1 zonas      (rol CONTROLADOR)
+    ├──N verificaciones N───1 vehiculos      (rol CONTROLADOR)
     └──N auditoria
 
 zonas 1──N tramos 1──N sesiones_parqueo
@@ -69,6 +72,7 @@ claves_idempotencia (independiente, por endpoint)
 | `id` | `UUID` | PK |
 | `vehiculo_id` | `UUID` | FK → `vehiculos(id)` |
 | `uid` | `VARCHAR(32)` | `NOT NULL` |
+| `codigo_impreso` | `VARCHAR(12)` | `NOT NULL`, `CHECK (codigo_impreso ~ '^LJ-[A-Z0-9]{4}-[A-Z0-9]{4}$')`; también grabado en el NDEF del sticker |
 | `estado` | `nfc_estado` | `NOT NULL DEFAULT 'ACTIVO'` |
 | `vinculado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 | `revocado_en` | `TIMESTAMPTZ` | nullable |
@@ -81,6 +85,9 @@ CREATE UNIQUE INDEX ux_nfc_vehiculo_activo
   ON nfc_tags (vehiculo_id) WHERE estado = 'ACTIVO';
 CREATE UNIQUE INDEX ux_nfc_uid_activo
   ON nfc_tags (uid) WHERE estado = 'ACTIVO';
+-- Búsqueda manual del controlador por código impreso (RF-04).
+CREATE UNIQUE INDEX ux_nfc_codigo_activo
+  ON nfc_tags (codigo_impreso) WHERE estado = 'ACTIVO';
 
 ALTER TABLE nfc_tags ADD CONSTRAINT ck_nfc_revocacion
   CHECK ((estado = 'REVOCADO') = (revocado_en IS NOT NULL));
@@ -243,9 +250,12 @@ CREATE INDEX idx_sesiones_vehiculo ON sesiones_parqueo (vehiculo_id, inicio_en D
 | `cepo`, `grua` | `BOOLEAN` | `NOT NULL DEFAULT false` |
 | `estado` | `infraccion_estado` | `REGISTRADA` \| `PAGADA` \| `ANULADA` |
 | `observacion` | `TEXT` | nullable |
+| `evidencia_ruta` | `TEXT` | nullable; ruta interna de la foto (la API expone una URL firmada) |
 | `creada_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 
-Índice: `idx_infracciones_sesion (sesion_id)`.
+Índices: `idx_infracciones_sesion (sesion_id)` y
+`idx_infracciones_controlador (controlador_id, creada_en DESC)` para
+`GET /fiscalizacion/infracciones`.
 
 ### 3.12 `claves_idempotencia`
 
@@ -280,6 +290,56 @@ Comportamiento: misma clave + misma huella → se devuelve `respuesta` con
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 
 Índice: `idx_auditoria_entidad (entidad, entidad_id)`.
+
+### 3.14 `recuperaciones_contrasena`
+
+| Columna | Tipo | Restricciones |
+| :--- | :--- | :--- |
+| `id` | `UUID` | PK |
+| `usuario_id` | `UUID` | FK → `usuarios(id)` |
+| `token_hash` | `CHAR(64)` | `UNIQUE NOT NULL`, SHA-256 del token (el token en claro nunca se guarda) |
+| `expira_en` | `TIMESTAMPTZ` | `NOT NULL` (`creada_en + 30 min`) |
+| `usado_en` | `TIMESTAMPTZ` | nullable; un token usado no se acepta de nuevo |
+| `creada_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
+
+Índice: `idx_recuperaciones_usuario (usuario_id, creada_en DESC)`.
+
+### 3.15 `turnos_controlador`
+
+| Columna | Tipo | Restricciones |
+| :--- | :--- | :--- |
+| `id` | `UUID` | PK |
+| `controlador_id` | `UUID` | FK → `usuarios(id)`; el usuario debe tener rol `CONTROLADOR` |
+| `zona_id` | `UUID` | FK → `zonas(id)` (sector asignado) |
+| `inicio_en` | `TIMESTAMPTZ` | `NOT NULL` |
+| `fin_en` | `TIMESTAMPTZ` | `NOT NULL`, `CHECK (fin_en > inicio_en)` |
+| `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
+
+```sql
+-- Un controlador no puede tener dos turnos que se crucen.
+ALTER TABLE turnos_controlador ADD CONSTRAINT ex_turno_sin_cruce
+  EXCLUDE USING GIST (controlador_id WITH =,
+                      tstzrange(inicio_en, fin_en) WITH &&);
+```
+
+Requiere la extensión `btree_gist`. Los turnos los carga la administración
+(semilla o script); en el MVP no hay endpoint para crearlos.
+
+### 3.16 `verificaciones`
+
+| Columna | Tipo | Restricciones |
+| :--- | :--- | :--- |
+| `id` | `UUID` | PK |
+| `controlador_id` | `UUID` | FK → `usuarios(id)` |
+| `vehiculo_id` | `UUID` | FK → `vehiculos(id)` |
+| `sesion_id` | `UUID` | FK → `sesiones_parqueo(id)`, nullable (sin sesión) |
+| `metodo` | `metodo_consulta` | `NFC` \| `CODIGO` \| `PLACA` |
+| `estado_fiscal` | `estado_fiscal` | snapshot del estado calculado en la consulta |
+| `creada_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
+
+Índice: `idx_verificaciones_controlador (controlador_id, creada_en DESC)`.
+Append-only: se inserta una fila por cada `GET /fiscalizacion/consulta`
+exitosa. Alimenta el resumen del turno y la lista "Últimas verificaciones".
 
 ## 4. Estados derivados (no se almacenan)
 
@@ -356,7 +416,7 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 
 | Archivo | Contenido |
 | :--- | :--- |
-| `0001_extensiones.sql` | `postgis`, `pgcrypto`, `citext` |
+| `0001_extensiones.sql` | `postgis`, `pgcrypto`, `citext`, `btree_gist` |
 | `0002_enums.sql` | Todos los tipos `ENUM` |
 | `0003_catalogo.sql` | `zonas`, `tramos` + trigger de geocerca |
 | `0004_usuarios.sql` | `usuarios`, `vehiculos`, `nfc_tags` |
@@ -364,6 +424,11 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `0006_parqueo.sql` | `sesiones_parqueo`, `infracciones` |
 | `0007_soporte.sql` | `claves_idempotencia`, `auditoria`, funciones |
 | `0008_seeds.sql` | Zonas y tramos de Loja |
+| `0009_cuentas_y_fiscalizacion.sql` | `recuperaciones_contrasena`, `turnos_controlador`, `verificaciones`, enums `metodo_consulta` (`NFC`, `CODIGO`, `PLACA`) y `estado_fiscal` (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta` |
+
+> Como aún no existe ninguna migración (TS-03 está Por Hacer), el equipo puede
+> fusionar `0009` dentro de `0002`–`0007` al escribirlas; el resultado final
+> del esquema es el mismo.
 
 ## 8. Trazabilidad con el contrato
 
@@ -376,3 +441,11 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `GET /fiscalizacion/consulta` | `nfc_tags`, `vehiculos`, `sesiones_parqueo`, `tramos` |
 | `POST /fiscalizacion/infracciones` | `infracciones`, `sesiones_parqueo` |
 | `POST /vehiculos/{id}/nfc` | `nfc_tags`, `auditoria` |
+| `POST /auth/registro` | `usuarios`, `billeteras`, `auditoria` |
+| `POST /auth/recuperacion` | `usuarios`, `recuperaciones_contrasena` |
+| `POST /auth/recuperacion/confirmar` | `recuperaciones_contrasena`, `usuarios`, `auditoria` |
+| `GET /fiscalizacion/consulta` (registro) | `verificaciones` |
+| `GET /fiscalizacion/resumen` | `turnos_controlador`, `zonas`, `verificaciones` |
+| `GET /fiscalizacion/verificaciones` | `verificaciones`, `vehiculos`, `sesiones_parqueo`, `tramos` |
+| `GET /fiscalizacion/infracciones` | `infracciones`, `vehiculos` |
+| `POST /fiscalizacion/infracciones/{id}/evidencia` | `infracciones`, `auditoria` |

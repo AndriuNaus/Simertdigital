@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: SIMERT Digital con NFC — API REST
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contrato único de la API del SIMERT Digital (Municipio de Loja).
 
@@ -78,6 +78,113 @@ paths:
                 $ref: '#/components/schemas/SesionAuth'
         '401':
           $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /auth/registro:
+    post:
+      tags: [Auth]
+      summary: Crea la cuenta de un conductor y su billetera
+      description: |
+        Solo crea usuarios con rol `CONDUCTOR`; los roles `CONTROLADOR`,
+        `ADMIN` y `SERVICIO` los crea la administración. En la misma
+        transacción se inserta la fila de `billeteras` con saldo 0 y se
+        escribe `auditoria` (`USUARIO_REGISTRADO`). Devuelve el par de tokens
+        para que la app continúe con el registro del vehículo (RF-01).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroSolicitud'
+            example:
+              identificacion: '1104567890'
+              nombres: María
+              apellidos: Jaramillo
+              email: maria.jaramillo@example.com
+              contrasena: 'Loja2026*'
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionAuth'
+        '409':
+          description: La identificación o el correo ya están registrados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: USUARIO_YA_REGISTRADO
+                  mensaje: Ya existe una cuenta con esa cédula.
+                  detalle: {campo: identificacion}
+                  trace_id: 8a1b2c3d4e5f4a61
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /auth/recuperacion:
+    post:
+      tags: [Auth]
+      summary: Solicita un enlace para restablecer la contraseña
+      description: |
+        Si la identificación o el correo corresponden a un usuario activo con
+        `email`, se guarda el hash SHA-256 de un token de un solo uso en
+        `recuperaciones_contrasena` (vigencia 30 min) y se envía el enlace por
+        correo. La respuesta es **siempre** `202`, exista o no la cuenta, para
+        no revelar qué usuarios están registrados.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecuperacionSolicitud'
+            example:
+              identificacion: '1104567890'
+      responses:
+        '202':
+          description: Solicitud aceptada (no confirma si la cuenta existe)
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /auth/recuperacion/confirmar:
+    post:
+      tags: [Auth]
+      summary: Establece una nueva contraseña con el token recibido por correo
+      description: |
+        Marca el token como usado (`usado_en`), actualiza `contrasena_hash`
+        (Argon2id) y revoca los `refresh_token` vigentes del usuario. Un token
+        vencido, ya usado o inexistente devuelve `422 TOKEN_RECUPERACION_INVALIDO`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecuperacionConfirmar'
+      responses:
+        '204':
+          description: Contraseña actualizada
+        '422':
+          description: Token inválido o contraseña que no cumple la política
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: TOKEN_RECUPERACION_INVALIDO
+                  mensaje: El enlace expiró o ya fue usado. Solicita uno nuevo.
+                  detalle: {}
+                  trace_id: 9b2c3d4e5f604b72
         '429':
           $ref: '#/components/responses/DemasiadasSolicitudes'
 
@@ -201,22 +308,27 @@ paths:
       tags: [Vehículos]
       summary: Vincula por única vez el sticker NFC al vehículo (RF-01, paso 2)
       description: |
-        El `uid` se lee del sticker del parabrisas. Si el vehículo ya tiene un
-        sticker activo, el `uid` ya está usado por otro vehículo o el tag fue
-        revocado, la operación se rechaza. La relación no se puede reasignar
-        sin una revocación administrativa previa (`DELETE`).
+        El `uid` se lee del sticker del parabrisas. El `codigo_impreso`
+        (`LJ-XXXX-XXXX`) viene grabado en el registro NDEF del mismo sticker,
+        así que una sola lectura entrega ambos valores; la app no permite
+        vincular escribiendo el código a mano. Si el vehículo ya tiene un
+        sticker activo, el `uid` o el `codigo_impreso` ya están usados por otro
+        vehículo o el tag fue revocado, la operación se rechaza. La relación no
+        se puede reasignar sin una revocación administrativa previa (`DELETE`).
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [uid]
+              required: [uid, codigo_impreso]
               properties:
                 uid:
                   type: string
                   maxLength: 32
                   example: '04A2:7B9C:11:60:80'
+                codigo_impreso:
+                  $ref: '#/components/schemas/CodigoImpreso'
       responses:
         '201':
           description: Sticker vinculado
@@ -396,6 +508,12 @@ paths:
            reserva. Al finalizar se reembolsan los bloques no usados.
         4. Solo puede existir una sesión `ACTIVA` por vehículo
            (índice único parcial).
+        5. Si la app envía `precision_m` y es mayor a 15 m (el mismo margen de
+           la geocerca), se rechaza con `422 GPS_IMPRECISO` sin cobrar.
+
+        No existe "extender tiempo": la sesión ya reserva el máximo continuo
+        que permite la Ordenanza 050-2022 (A: 120 min, B: 180 min) y al
+        finalizar se cobra solo lo usado.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -448,6 +566,20 @@ paths:
                       mensaje: Se requieren 100 centavos y el saldo es 50.
                       detalle: {requerido_centavos: 100, saldo_centavos: 50}
                       trace_id: 7e2b9d4c1f8a4e55
+                gpsImpreciso:
+                  value:
+                    error:
+                      codigo: GPS_IMPRECISO
+                      mensaje: La precisión del GPS es de 28 m (máximo 15 m). Espera unos segundos e intenta de nuevo.
+                      detalle: {precision_m: 28, maximo_m: 15}
+                      trace_id: 2f4e6a8c0b1d4e93
+                vehiculoSinNfc:
+                  value:
+                    error:
+                      codigo: VEHICULO_SIN_NFC
+                      mensaje: El vehículo PBX-1234 no tiene un sticker NFC activo.
+                      detalle: {vehiculo_id: 6f1c2b8e-4a51-4c3f-9a1e-0f2d7c9b1a33}
+                      trace_id: 3a5c7e9f1b2d4f04
 
   /parqueos/activo:
     get:
@@ -533,20 +665,30 @@ paths:
       summary: Estado del vehículo por sticker NFC o placa (RF-04)
       description: |
         El controlador acerca el teléfono al sticker del parabrisas
-        (`nfc_uid`) o busca manualmente por `placa`. Devuelve el estado fiscal
-        calculado con el reloj del servidor y la infracción sugerida si
-        corresponde.
+        (`nfc_uid`) o, si no se puede leer, busca manualmente por
+        `codigo_impreso` o por `placa`. Se envía **exactamente uno** de los
+        tres parámetros. Devuelve el estado fiscal calculado con el reloj del
+        servidor y la infracción sugerida si corresponde. Requiere rol
+        `CONTROLADOR`.
+
+        Cada consulta exitosa inserta una fila en `verificaciones` (alimenta
+        `GET /fiscalizacion/resumen` y `GET /fiscalizacion/verificaciones`).
       parameters:
         - in: query
           name: nfc_uid
           schema:
             type: string
-          description: UID leído del sticker. Mutuamente excluyente con `placa`.
+          description: UID leído del sticker.
+        - in: query
+          name: codigo_impreso
+          schema:
+            $ref: '#/components/schemas/CodigoImpreso'
+          description: Código impreso en el sticker (respaldo manual).
         - in: query
           name: placa
           schema:
             type: string
-          description: Placa normalizada en mayúsculas. Mutuamente excluyente con `nfc_uid`.
+          description: Placa normalizada en mayúsculas.
       responses:
         '200':
           description: Resultado de la fiscalización
@@ -554,12 +696,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConsultaFiscal'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
 
+  /fiscalizacion/resumen:
+    get:
+      tags: [Fiscalización]
+      summary: Turno vigente y contadores del controlador autenticado
+      description: |
+        Devuelve el turno que contiene la hora actual del servidor (o `null`
+        si no tiene turno asignado) y los contadores por `estado_fiscal` de
+        las verificaciones hechas por el controlador desde el inicio de ese
+        turno. Sin turno, cuenta desde las 00:00 de `America/Guayaquil`.
+        Requiere rol `CONTROLADOR`.
+      responses:
+        '200':
+          description: Resumen del turno
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenFiscalizacion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+
+  /fiscalizacion/verificaciones:
+    get:
+      tags: [Fiscalización]
+      summary: Últimas verificaciones del controlador autenticado
+      description: Más recientes primero. Requiere rol `CONTROLADOR`.
+      parameters:
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de verificaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaVerificaciones'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+
   /fiscalizacion/infracciones:
+    get:
+      tags: [Fiscalización]
+      summary: Novedades (infracciones) registradas por el controlador autenticado
+      description: Más recientes primero. Requiere rol `CONTROLADOR`.
+      parameters:
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de infracciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaInfracciones'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Fiscalización]
       summary: Registra una infracción calculada por el servidor
@@ -587,6 +785,60 @@ paths:
           $ref: '#/components/responses/SinPermiso'
         '409':
           $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /fiscalizacion/infracciones/{infraccion_id}/evidencia:
+    parameters:
+      - $ref: '#/components/parameters/InfraccionId'
+    post:
+      tags: [Fiscalización]
+      summary: Adjunta la foto de evidencia de una infracción
+      description: |
+        Una sola foto por infracción, solo por el controlador que la registró
+        y mientras esté `REGISTRADA`. Formatos `image/jpeg` o `image/png`,
+        máximo 5 MB. El servidor guarda el archivo, llena
+        `infracciones.evidencia_ruta` y escribe `auditoria`
+        (`EVIDENCIA_ADJUNTADA`). Un segundo envío devuelve `409 CONFLICTO`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+            encoding:
+              foto:
+                contentType: image/jpeg, image/png
+      responses:
+        '200':
+          description: Infracción con la evidencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Infraccion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '413':
+          description: El archivo supera 5 MB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: VALIDACION_INVALIDA
+                  mensaje: La foto supera el máximo de 5 MB.
+                  detalle: {campo: foto, maximo_bytes: 5242880}
+                  trace_id: 4b6d8f0a2c3e4a15
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
 
@@ -675,6 +927,13 @@ components:
     OrdenId:
       in: path
       name: orden_id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InfraccionId:
+      in: path
+      name: infraccion_id
       required: true
       schema:
         type: string
@@ -820,6 +1079,50 @@ components:
           type: string
           minLength: 8
 
+    RegistroSolicitud:
+      type: object
+      required: [identificacion, nombres, apellidos, contrasena]
+      properties:
+        identificacion:
+          type: string
+          pattern: '^[0-9]{10,13}$'
+        nombres:
+          type: string
+          maxLength: 80
+        apellidos:
+          type: string
+          maxLength: 80
+        email:
+          type: string
+          format: email
+          description: Necesario para recuperar la contraseña.
+        contrasena:
+          type: string
+          minLength: 8
+
+    RecuperacionSolicitud:
+      type: object
+      description: Se envía `identificacion` o `email`, no ambos.
+      properties:
+        identificacion:
+          type: string
+          pattern: '^[0-9]{10,13}$'
+        email:
+          type: string
+          format: email
+
+    RecuperacionConfirmar:
+      type: object
+      required: [token, contrasena_nueva]
+      properties:
+        token:
+          type: string
+          minLength: 32
+          description: Token recibido en el enlace del correo.
+        contrasena_nueva:
+          type: string
+          minLength: 8
+
     SesionAuth:
       type: object
       required: [access_token, refresh_token, token_type, expira_en, usuario]
@@ -859,15 +1162,23 @@ components:
           type: string
           maxLength: 30
 
+    CodigoImpreso:
+      type: string
+      pattern: '^LJ-[A-Z0-9]{4}-[A-Z0-9]{4}$'
+      example: LJ-7F3K-92QD
+      description: Código legible impreso en el sticker y grabado en su NDEF.
+
     NfcVinculo:
       type: object
-      required: [vehiculo_id, uid, estado, vinculado_en]
+      required: [vehiculo_id, uid, codigo_impreso, estado, vinculado_en]
       properties:
         vehiculo_id:
           type: string
           format: uuid
         uid:
           type: string
+        codigo_impreso:
+          $ref: '#/components/schemas/CodigoImpreso'
         estado:
           type: string
           enum: [ACTIVO, REVOCADO]
@@ -1084,6 +1395,12 @@ components:
           minimum: -80.5
           maximum: -78.5
           example: -79.204318
+        precision_m:
+          type: number
+          format: double
+          minimum: 0
+          example: 6
+          description: Precisión horizontal reportada por el GPS del teléfono.
 
     SesionParqueo:
       type: object
@@ -1227,9 +1544,119 @@ components:
         observacion:
           type: string
           nullable: true
+        evidencia_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL firmada (15 min) para ver la foto de evidencia.
         creada_en:
           type: string
           format: date-time
+
+    PaginaInfracciones:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Infraccion'
+        siguiente_cursor:
+          type: string
+          nullable: true
+
+    MetodoConsulta:
+      type: string
+      enum: [NFC, CODIGO, PLACA]
+
+    Verificacion:
+      type: object
+      required: [id, vehiculo_id, placa, metodo, estado_fiscal, creada_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehiculo_id:
+          type: string
+          format: uuid
+        placa:
+          type: string
+        metodo:
+          $ref: '#/components/schemas/MetodoConsulta'
+        estado_fiscal:
+          $ref: '#/components/schemas/EstadoFiscal'
+        tramo_nombre:
+          type: string
+          nullable: true
+          description: Tramo de la sesión consultada, si había sesión.
+        creada_en:
+          type: string
+          format: date-time
+
+    PaginaVerificaciones:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verificacion'
+        siguiente_cursor:
+          type: string
+          nullable: true
+
+    TurnoControlador:
+      type: object
+      required: [id, zona_codigo, zona_nombre, inicio_en, fin_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        zona_codigo:
+          type: string
+          enum: [A, B]
+        zona_nombre:
+          type: string
+          example: Centro Histórico
+        inicio_en:
+          type: string
+          format: date-time
+        fin_en:
+          type: string
+          format: date-time
+
+    ResumenFiscalizacion:
+      type: object
+      required: [turno, desde_en, verificados, por_estado]
+      properties:
+        turno:
+          allOf:
+            - $ref: '#/components/schemas/TurnoControlador'
+          nullable: true
+        desde_en:
+          type: string
+          format: date-time
+          description: Inicio del periodo contado.
+        verificados:
+          type: integer
+          minimum: 0
+          example: 38
+        por_estado:
+          type: object
+          required: [ACTIVO, EN_GRACIA, VENCIDO, SIN_SESION]
+          properties:
+            ACTIVO:
+              type: integer
+              minimum: 0
+            EN_GRACIA:
+              type: integer
+              minimum: 0
+            VENCIDO:
+              type: integer
+              minimum: 0
+            SIN_SESION:
+              type: integer
+              minimum: 0
 
     ConsultaFiscal:
       type: object
@@ -1242,8 +1669,7 @@ components:
         ]
       properties:
         consultado_por:
-          type: string
-          enum: [NFC, PLACA]
+          $ref: '#/components/schemas/MetodoConsulta'
         vehiculo:
           $ref: '#/components/schemas/Vehiculo'
         sesion:
@@ -1398,6 +1824,9 @@ components:
               REMITENTE_NO_AUTORIZADO,
               MONTO_NO_COINCIDE,
               INFRACCION_DUPLICADA,
+              USUARIO_YA_REGISTRADO,
+              TOKEN_RECUPERACION_INVALIDO,
+              GPS_IMPRECISO,
               DEMASIADAS_SOLICITUDES,
               ERROR_INTERNO,
             ]

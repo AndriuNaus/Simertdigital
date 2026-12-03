@@ -45,6 +45,8 @@ Reglas:
 
 - Claves primarias: `UUID` v4 (string en JSON).
 - Códigos de recarga: `SIM-` + 4 caracteres `[A-Z0-9]` (`SIM-4F7K`).
+- Código impreso del sticker: `LJ-` + 4 + `-` + 4 caracteres `[A-Z0-9]`
+  (`LJ-7F3K-92QD`).
 - Placas: mayúsculas, formato `ABC-1234` (`ABC-123` para motos).
 - `Idempotency-Key`: UUID v4 generado por el cliente, uno por operación lógica.
 
@@ -81,7 +83,8 @@ Catálogo cerrado: `VALIDACION_INVALIDA`, `NO_AUTENTICADO`, `SIN_PERMISO`,
 `NFC_YA_VINCULADO`, `VEHICULO_SIN_NFC`, `SESION_ACTIVA_EXISTENTE`,
 `FUERA_DE_GEOCERCA`, `SALDO_INSUFICIENTE`, `ORDEN_EXPIRADA`,
 `COMPROBANTE_DUPLICADO`, `REMITENTE_NO_AUTORIZADO`, `MONTO_NO_COINCIDE`,
-`INFRACCION_DUPLICADA`, `DEMASIADAS_SOLICITUDES`, `ERROR_INTERNO`.
+`INFRACCION_DUPLICADA`, `USUARIO_YA_REGISTRADO`, `TOKEN_RECUPERACION_INVALIDO`,
+`GPS_IMPRECISO`, `DEMASIADAS_SOLICITUDES`, `ERROR_INTERNO`.
 
 Uso de códigos HTTP: `400` cuerpo mal formado, `401` sin token válido,
 `403` rol insuficiente, `404` recurso inexistente, `409` conflicto de estado,
