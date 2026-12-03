@@ -15,8 +15,16 @@
   - Los montos monetarios se almacenan como `NUMERIC(10, 2)` o enteros en centavos (`INTEGER`), nunca `FLOAT`.
   - **Tema (GPE S6):** semilla `#004B87`; `construirTema(Brightness)` produce claro/oscuro; `SimertEstadoColors` expone pares fondo/texto por estado con contraste WCAG AA/AAA; el modo se controla con `ValueNotifier<ThemeMode>` (`system` por defecto).
   - **Breakpoints UI:** 600 dp para `NavigationBar` ↔ `NavigationRail`, 480 dp para `Column` ↔ `Row` en la sesión del conductor y 840 dp para maestro-detalle en fiscalización. Las pantallas no usan `Colors.*` ni `Color(0x...)`; todo color viene de `ColorScheme` o de la extensión semántica.
+- **Contrato y modelo de datos (2026-12-03):**
+  - `docs/openapi.yaml` es la fuente única de verdad: 20 rutas bajo `/v1`, sobre de error `{error:{codigo,mensaje,detalle,trace_id}}`, `Idempotency-Key` obligatoria en inicio/fin de parqueo y acreditación.
+  - Identificadores en `snake_case` español. Las tablas `topup_orders` y `bank_receipts` citadas antes quedan normalizadas como `ordenes_recarga` y `comprobantes_bancarios` (`docs/MODELO_DATOS.md`).
+  - **Cobro por bloques:** el bloque mínimo cuesta siempre 25 centavos; dura 30 min en Zona A y 60 min en Zona B. Al iniciar se reserva el costo máximo (A: 100 ¢, B: 75 ¢) y al finalizar se cobran los bloques usados y se reembolsa el excedente. Evita fracciones de centavo y saldo negativo.
+  - **Estados:** la sesión persiste `ACTIVA`/`FINALIZADA`/`EXPIRADA`; el estado fiscal (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`) es derivado y se calcula con el reloj del servidor.
+  - **Geocerca:** `ST_DWithin(tramo.geom::geography, punto, 15)`; la geocerca poligonal se genera con `ST_Buffer(..., 15)` desde el eje del tramo.
 
 ## 3. Registro de Avances y Decisiones (Actualizar en cada sesión)
 - **[2026-11-28] TS-01 Completado:** Pipeline KDD finalizado con 3,157 registros y 86 features.
 - **[2026-11-30] TS-02 En Progreso:** Especificación SRS GA-2.1 redactada; pendiente generar `docs/openapi.yaml` y diagrama C4 para cerrar `TS-02`.
 - **[2026-11-30] TS-04 En Progreso (GPE S6):** app Flutter en `mobile_app/` con tema M3 seed `#004B87`, `construirTema(Brightness)`, `ThemeExtension<SimertEstadoColors>` (contraste verificado en `test/tema_contraste_test.dart`), selector Sistema/Claro/Oscuro y pantallas responsivas Principal (600 dp), Conductor (480 dp) y Controlador (840 dp). `flutter analyze` limpio y 27 pruebas en verde. Backend y base de datos sin cambios.
+- **[2026-12-03] TS-02 Completado — paquete documental del Sprint 1:** se crearon `docs/openapi.yaml`, `docs/MODELO_DATOS.md`, `docs/CONVENCIONES.md` y `docs/ARQUITECTURA.md`, y se amplió `docs/SRS_GA-2.1.md` con criterios de aceptación, estados y trazabilidad. Se fijó el modelo de cobro por bloques de 25 ¢ (A: 30 min, B: 60 min, reserva del máximo y reembolso). Se reordenó el tablero: TS-05 (Docker/monorepo) pasa antes de TS-03 y TS-17/TS-18 se mueven después de TS-06. Sin cambios en `mobile_app/`.
+- **[2026-12-03] Evidencia pendiente:** TS-01 está marcado Completado, pero `analytics_kdd/` no existe en el repositorio; debe subirse el notebook antes de cerrar el Sprint 1.

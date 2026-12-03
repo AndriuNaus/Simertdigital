@@ -1,23 +1,29 @@
 # Tablero Scrum de Producción — SIMERT Digital con NFC (Loja)
 
-> Sincronizado con la Especificación de Requisitos **GA-2.1** y la **Ordenanza Municipal 050-2022**.
+> Sincronizado con la Especificación de Requisitos **GA-2.1**, la **Ordenanza
+> Municipal 050-2022** y el contrato `docs/openapi.yaml`.
+> Última revisión: 03/12/2026.
 
 ## Resumen de Carga y Sprints
-- **Total de tareas:** 18 (Completadas: 1 | En Progreso: 2 | Por Hacer: 15)
-- **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (5) · Equipo Completo (1)
 
-## Backlog Técnico (TS-01 a TS-18)
+- **Total de tareas:** 18 (Completadas: 2 | En Progreso: 1 | Por Hacer: 15)
+- **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (5) · Equipo Completo (1)
+- **Ruta crítica:** `TS-02 → TS-05 → TS-03 → TS-06 → TS-17 → TS-18 → TS-14`
+
+## Backlog Técnico (TS-01 a TS-18, en orden de ejecución)
 
 | ID | Sprint | Módulo | Tarea Técnica | Criterio de Aceptación (DoD) | Responsable | IA | Inicio | Fin | Prioridad | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TS-01** | Sprint 1: Arquitectura y Datos | Minería de Datos | Limpieza final y pipeline KDD (3,157 reg. 18 de Noviembre) | Notebook reproducible con 86 features codificadas y métricas EDA validadas. | Anderson Bustos | Gemini | 25/11/2026 | 28/11/2026 | Alta | **Completado** |
-| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | Archivo `openapi.yaml` + diagrama C4 aprobados con tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), 15 min gracia, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Gemini | 25/11/2026 | 30/11/2026 | Alta | **En Progreso** |
-| **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones SQL ejecutables con índices GIST, `UNIQUE(vehiculo_id, nfc_uid)`, `UNIQUE(numero_comprobante)` y tablas ACID con tarifas zonales. | Carlo Carrión | Codex | 27/11/2026 | 04/12/2026 | Alta | Por Hacer |
-| **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | Proyecto Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA y `flutter analyze` limpio. | Hector Campoverde | Claude | 27/11/2026 | 06/12/2026 | Alta | **En Progreso** |
-| **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando. | Carlo Carrión | Codex | 05/12/2026 | 11/12/2026 | Media | Por Hacer |
-| **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth`, `/wallet/topup-request`, `/parking/start` (por geocerca GPS sin re-escanear NFC) y `/parking/stop` con idempotencia. | Carlo Carrión | Codex | 14/12/2026 | 22/12/2026 | Alta | Por Hacer |
-| **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 14/12/2026 | 23/12/2026 | Alta | Por Hacer |
-| **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15m). | Hector Campoverde | Claude | 24/12/2026 | 02/01/2027 | Alta | Por Hacer |
+| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (20 rutas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
+| **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | Por Hacer |
+| **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0008` de `docs/MODELO_DATOS.md` ejecutables, índices GIST, `UNIQUE` parcial de NFC activo y sesión activa, `UNIQUE(numero_comprobante)` y seeds de los 11 tramos. | Carlo Carrión | Codex | 05/12/2026 | 08/12/2026 | Alta | Por Hacer |
+| **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (hoy solo mocks). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
+| **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth`, `/wallet/topup-request`, `/parking/start` (por geocerca GPS sin re-escanear NFC) y `/parking/stop` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 09/12/2026 | 16/12/2026 | Alta | Por Hacer |
+| **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | Por Hacer |
+| **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15 m). | Hector Campoverde | Claude | 19/12/2026 | 26/12/2026 | Alta | Por Hacer |
+| **TS-17** | Sprint 2: Core NFC y API | Minería / Backend IA | Pipeline IA para extracción y parseo de notificaciones bancarias por correo | Extractor con LLM/Pydantic procesando correos bancarios oficiales: extrae monto, fecha, referencia y código de orden con precisión >= 98%. | Anderson Bustos | Gemini | 19/12/2026 | 27/12/2026 | Alta | Por Hacer |
+| **TS-18** | Sprint 2: Core NFC y API | Redes / Backend API | Servicio de conciliación y acreditación automática con filtro anti-fraude | Worker IMAP/Gmail API que valida remitente oficial, verifica unicidad de comprobante en BD y acredita saldo ACID (`0%` doble acreditación). | Carlo Carrión | Codex | 28/12/2026 | 04/01/2027 | Alta | Por Hacer |
 | **TS-09** | Sprint 3: Simulación e Integración | Minería de Datos | Generador de datos sintéticos calibrado (flujo vehicular SIMERT) | Dataset sintético de 50,000 eventos horarios calibrado con distribuciones reales de Loja. | Anderson Bustos | Gemini | 05/01/2027 | 11/01/2027 | Media | Por Hacer |
 | **TS-10** | Sprint 3: Simulación e Integración | Redes / Backend API | Endpoint de fiscalización en tiempo real para agente controlador | Respuesta < 500ms con estado (`Activo`, `En Gracia`, `Vencido`, `Sin Sesión`) y alerta de infracción. | Carlo Carrión | Codex | 05/01/2027 | 12/01/2027 | Alta | Por Hacer |
 | **TS-11** | Sprint 3: Simulación e Integración | Móvil (Flutter) | Flujo completo Controlador: escaneo rápido, alerta sonora y respaldo manual | Verificación fluida de 10 vehículos consecutivos + búsqueda manual por placa/código. | Hector Campoverde | Claude | 12/01/2027 | 20/01/2027 | Alta | Por Hacer |
@@ -26,15 +32,68 @@
 | **TS-14** | Sprint 4: Analítica, QA y Defensa | QA / Backend | Pruebas automatizadas de concurrencia, doble acreditación bancaria y pérdida GPS | Suite `pytest`/`k6` pasando 50 peticiones concurrentes: 0% doble débito, 0% doble acreditación bancaria y rechazo de correos falsos. | Carlo Carrión | Codex | 22/01/2027 | 30/01/2027 | Alta | Por Hacer |
 | **TS-15** | Sprint 4: Analítica, QA y Defensa | Equipo / Campo | Pruebas de campo reales en Loja (UIDE / Calle 18 de Noviembre) | Bitácora con >= 20 lecturas NFC en parabrisas reales y ajuste fino de umbral GPS. | Equipo Completo | Todos | 04/02/2027 | 09/02/2027 | Alta | Por Hacer |
 | **TS-16** | Sprint 4: Analítica, QA y Defensa | Ing. Software / Docs | Informe técnico final, manual de despliegue y presentación tribunal | Documentación consolidada, APK firmada y demo ensayada para sustentación Semana 16. | Anderson Bustos | Gemini | 10/02/2027 | 15/02/2027 | Alta | Por Hacer |
-| **TS-17** | Sprint 2: Core NFC y API | Minería / Backend IA | Pipeline IA para extracción y parseo de notificaciones bancarias por correo | Extractor con LLM/Pydantic procesando correos bancarios oficiales: extrae monto, fecha, referencia y código de orden con precisión >= 98%. | Anderson Bustos | Gemini | 24/12/2026 | 04/01/2027 | Alta | Por Hacer |
-| **TS-18** | Sprint 2: Core NFC y API | Redes / Backend API | Servicio de conciliación y acreditación automática con filtro anti-fraude | Worker IMAP/Gmail API que valida remitente oficial, verifica unicidad de comprobante en BD y acredita saldo ACID (`0%` doble acreditación). | Carlo Carrión | Codex | 28/12/2026 | 04/01/2027 | Alta | Por Hacer |
+
+## Dependencias
+
+| Tarea | Depende de | Motivo |
+| :--- | :--- | :--- |
+| TS-02 | — | Contrato raíz del que se deriva todo. |
+| TS-05 | — | Sin entorno común no se puede probar nada. |
+| TS-03 | TS-02, TS-05 | El esquema implementa el contrato y necesita la base levantada. |
+| TS-04 | TS-02 | Los modelos de la app deben espejar el OpenAPI, no inventarse. |
+| TS-06 | TS-02, TS-03, TS-05 | La API necesita contrato, tablas y contenedores. |
+| TS-07 | TS-02, TS-04 | El módulo NFC consume los endpoints de vehículo. |
+| TS-08 | TS-06, TS-07 | La geocerca se valida en el backend y se dispara desde la app. |
+| TS-17 | TS-02, TS-06 | El extractor necesita el contrato de acreditación. |
+| TS-18 | TS-17, TS-06 | El worker consume la salida del extractor. |
+| TS-09 | TS-01 | Los datos sintéticos se calibran con el dataset real. |
+| TS-10 | TS-06 | Reutiliza sesiones y estados de la API. |
+| TS-11 | TS-07, TS-08, TS-10 | Flujo completo de fiscalización en la app. |
+| TS-12 | TS-01, TS-09 | Entrena sobre el histórico y el sintético. |
+| TS-13 | TS-10, TS-12 | El dashboard consume API y modelo. |
+| TS-14 | TS-06, TS-18 | Prueba concurrencia y conciliación reales. |
+| TS-15 | TS-08, TS-11 | Requiere flujo completo en dispositivos. |
+| TS-16 | Todas | Cierre documental y demo. |
+
+## Orden de ejecución
+
+**Sprint 1 — cerrar la base (03–09 dic)**
+
+1. **TS-02** (documentación) — ya entregada: `openapi.yaml`, `MODELO_DATOS.md`,
+   `CONVENCIONES.md`, `ARQUITECTURA.md` y SRS con criterios de aceptación.
+   Pendiente solo la revisión del equipo en la reunión del 04/12.
+2. **TS-05** (Carlo) — `docker compose up` con PostgreSQL+PostGIS y esqueleto
+   del backend.
+3. **TS-03** (Carlo) — migraciones y seeds sobre la base ya levantada.
+4. **TS-04** (Hector) — cerrar Riverpod y repositorios contra el contrato.
+
+**Sprint 2 — núcleo (09 dic–04 ene)**
+
+5. **TS-06** (Carlo) y **TS-07** (Hector) en paralelo, ambos contra el contrato.
+6. **TS-08** (Hector) y **TS-17** (Anderson) en paralelo.
+7. **TS-18** (Carlo) cierra la conciliación.
+
+**Sprints 3 y 4** según la tabla, respetando las dependencias.
 
 ## Notas de la sesión
 
 - **[2026-11-30] GPE S6 — Tema claro/oscuro y diseño adaptable (bajo TS-04):**
-  se creó la app Flutter en `mobile_app/` con `construirTema(Brightness)`, semilla
-  institucional `#004B87`, `ThemeExtension<SimertEstadoColors>` con contraste WCAG AAA,
-  selector `ValueNotifier<ThemeMode>` en la AppBar y tres pantallas responsivas:
+  app Flutter en `mobile_app/` con `construirTema(Brightness)`, semilla
+  institucional `#004B87`, `ThemeExtension<SimertEstadoColors>` con contraste
+  WCAG AAA, selector `ValueNotifier<ThemeMode>` y tres pantallas responsivas:
   Principal (Anderson, 600 dp), Conductor (Hector, 480 dp) y Controlador
-  (Carlo, 840 dp). `flutter analyze` sin observaciones y 27 pruebas en verde.
-  Sin cambios en `backend/` ni `database/`.
+  (Carlo, 840 dp). `flutter analyze` limpio y 27 pruebas en verde.
+
+- **[2026-12-03] TS-02 Completado — paquete documental del Sprint 1:**
+  se generaron `docs/openapi.yaml` (20 rutas, sobre de errores, idempotencia),
+  `docs/MODELO_DATOS.md` (13 tablas, índices únicos parciales, PostGIS),
+  `docs/CONVENCIONES.md`, `docs/ARQUITECTURA.md` (C4 + 10 ADR) y el SRS
+  ampliado con criterios de aceptación y trazabilidad. Con esto TS-03, TS-04,
+  TS-06 y TS-17 quedan desbloqueadas. **Reordenamiento:** TS-05 pasa a
+  prioridad Alta y antes de TS-03; TS-17/TS-18 se mueven después de TS-06.
+  Revisión pendiente del equipo el 04/12.
+
+- **Pendiente de evidencia:** TS-01 figura como completada según el reporte de
+  Anderson, pero el notebook no está en el repositorio (`analytics_kdd/` no
+  existe). Antes del cierre del Sprint 1 debe subirse o la tarea vuelve a
+  "En Progreso".

@@ -21,22 +21,25 @@ Eres un agente de ingeniería de software que trabaja en **SIMERT Digital con NF
    - **Tiempo de gracia:** **15 minutos** posteriores al vencimiento antes de marcar infracción.
    - **Sanciones de referencia:** 16–30 min ($3), 31–60 min ($5 + cepo), 61–120 min ($10 + cepo), >121 min ($40 + grúa).
 3. **Recargas de Saldo sin Convenio Bancario (`RF-03`, `RNF-02`):**
-   - Modelo tipo **PagoBox**: el conductor genera una orden de recarga (`topup_orders`) con monto y código único (ej. `SIM-XXXX`) y transfiere a la cuenta del proyecto.
-   - Un worker lee notificaciones oficiales en el correo de recaudación (filtrando remitentes bancarios verificados: Banco de Loja, Pichincha, Guayaquil), extrae monto, referencia y código mediante IA/parser estructurado, verifica unicidad en `bank_receipts` (`UNIQUE` en `numero_comprobante`) y acredita saldo en una transacción ACID (`0%` doble acreditación).
+   - Modelo tipo **PagoBox**: el conductor genera una orden de recarga (`ordenes_recarga`) con monto y código único (ej. `SIM-XXXX`) y transfiere a la cuenta del proyecto.
+   - Un worker lee notificaciones oficiales en el correo de recaudación (filtrando remitentes bancarios verificados: Banco de Loja, Pichincha, Guayaquil), extrae monto, referencia y código mediante IA/parser estructurado, verifica unicidad en `comprobantes_bancarios` (`UNIQUE` en `numero_comprobante`) y acredita saldo en una transacción ACID (`0%` doble acreditación).
 4. **Integridad Transaccional e Idempotencia (`RF-05`):**
    - Prohibidas las sesiones activas simultáneas para un mismo vehículo (`UNIQUE` parcial en BD).
-   - Toda mutación crítica (`/parking/start`, `/wallet/credit`) exige `Idempotency-Key` y bloqueo transaccional en PostgreSQL.
-   - El reloj del servidor es la única fuente de verdad para calcular `expires_at`.
+   - Toda mutación crítica (`POST /parqueos`, `POST /billetera/acreditaciones`) exige `Idempotency-Key` y bloqueo transaccional en PostgreSQL.
+   - El reloj del servidor es la única fuente de verdad para calcular `vence_en`.
 
 ## 3. Arquitectura y Estructura del Monorepo
 ```text
 simert-digital-nfc/
 ├── AGENTS.md                  # Memoria y reglas del proyecto para agentes IA
 ├── docs/
-│   ├── CONTEXTO_PROYECTO.md   # Contexto técnico, datos KDD y arquitectura
-│   ├── SRS_GA-2.1.md          # Especificación de requisitos IEEE (RF-01..06, RNF-01..04)
-│   ├── TABLERO_SCRUM.md       # Backlog y estado de tareas (TS-01..TS-18)
-│   └── openapi.yaml           # Contrato de API REST (fuente única de verdad JSON)
+│   ├── CONTEXTO_PROYECTO.md   # Contexto técnico, datos KDD y decisiones
+│   ├── SRS_GA-2.1.md          # Requisitos IEEE con criterios de aceptación (RF-01..06, RNF-01..05)
+│   ├── TABLERO_SCRUM.md       # Backlog, dependencias y estado (TS-01..TS-18)
+│   ├── openapi.yaml           # Contrato de API REST (fuente única de verdad JSON)
+│   ├── MODELO_DATOS.md        # Diccionario de datos, constraints e índices PostGIS
+│   ├── CONVENCIONES.md        # Nombres, dinero, fechas, errores, git y DoD
+│   └── ARQUITECTURA.md        # C4, flujos críticos y ADR
 ├── backend/                   # API REST (FastAPI + SQLAlchemy/AsyncPG + Pydantic)
 ├── database/                  # Migraciones SQL PostgreSQL + PostGIS y semillas GeoJSON
 ├── worker_pagos/              # Ingesta IMAP/Gmail API + Extractor IA de comprobantes
@@ -45,7 +48,43 @@ simert-digital-nfc/
 └── docker-compose.yml         # PostgreSQL/PostGIS + Backend + Worker local
 ```
 
-## 4. Protocolo de Trabajo para Agentes (OpenCode / Claude / Codex / Gemini)
-- **Fuente única de verdad:** Antes de crear endpoints o modelos en Flutter/Python, consulta `docs/openapi.yaml` y `docs/SRS_GA-2.1.md`. No inventes nombres de campos JSON.
-- **Trazabilidad Scrum:** Al iniciar o terminar una tarea, actualiza su estado (`Por Hacer` -> `En Progreso` -> `Completado`) en `docs/TABLERO_SCRUM.md` e indica el ID (`TS-XX`) en los mensajes de commit (`feat(TS-02): ...`).
-- **Memoria persistente:** Si tomas una decisión técnica relevante (ej. esquema de tablas, contrato de endpoint, umbral GPS), documéntala en `docs/CONTEXTO_PROYECTO.md` antes de cerrar la sesión.
+## 4. Mapa de Documentos (qué leer antes de tocar código)
+
+| Si vas a… | Lee primero |
+| :--- | :--- |
+| Crear o cambiar un endpoint o campo JSON | `docs/openapi.yaml` y `docs/CONVENCIONES.md` |
+| Crear una tabla, índice o constraint | `docs/MODELO_DATOS.md` |
+| Implementar una regla de negocio | `docs/SRS_GA-2.1.md` (criterios de aceptación) |
+| Tomar una decisión de arquitectura | `docs/ARQUITECTURA.md` (ADR) y luego registrarla |
+| Saber qué sigue | `docs/TABLERO_SCRUM.md` (dependencias y ruta crítica) |
+
+## 5. Protocolo de Trabajo para Agentes (OpenCode / Claude / Codex / Gemini)
+- **Contrato primero:** si un campo, endpoint o estado no existe en `docs/openapi.yaml`, **primero se agrega ahí** (y al `MODELO_DATOS.md` si toca persistencia) y recién después se implementa. Nunca inventes nombres de campos.
+- **Trazabilidad Scrum:** al iniciar o terminar una tarea, actualiza su estado (`Por Hacer` -> `En Progreso` -> `Completado`) en `docs/TABLERO_SCRUM.md` e indica el ID (`TS-XX`) en los mensajes de commit (`feat(TS-03): ...`).
+- **Memoria persistente:** toda decisión técnica relevante (esquema, contrato, umbral GPS, regla de cobro) se documenta en `docs/CONTEXTO_PROYECTO.md` y, si es estructural, como ADR en `docs/ARQUITECTURA.md`.
+- **Alcance:** no modifiques módulos ajenos a la tarea. Si el cambio cruza `backend/`, `mobile_app/` y `database/`, se abre una tarea nueva en el tablero.
+
+### Comandos por módulo
+
+```bash
+# Backend (cuando exista backend/)
+cd backend && ruff check . && pytest
+
+# Base de datos (cuando exista database/)
+docker compose up -d db
+psql "$DATABASE_URL" -f database/migrations/0001_extensiones.sql
+
+# App móvil
+cd mobile_app && flutter pub get && flutter analyze && flutter test
+
+# Todo el entorno
+docker compose up --build
+```
+
+### Definición de terminado (DoD)
+
+1. Cumple el criterio de aceptación de su `TS-XX`.
+2. `docs/openapi.yaml` y `docs/MODELO_DATOS.md` reflejan el cambio.
+3. Pruebas automatizadas nuevas o actualizadas, en verde.
+4. `flutter analyze` / `ruff check` sin observaciones.
+5. `docs/TABLERO_SCRUM.md` actualizado a `Completado`.

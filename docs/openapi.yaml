@@ -1,0 +1,1417 @@
+openapi: 3.0.3
+
+info:
+  title: SIMERT Digital con NFC — API REST
+  version: 1.0.0
+  description: |
+    Contrato único de la API del SIMERT Digital (Municipio de Loja).
+
+    Reglas transversales:
+    - Todas las fechas son RFC 3339 en **UTC** (`2026-12-03T14:05:00Z`). La app
+      convierte a `America/Guayaquil` (GMT-5) solo para mostrar.
+    - Todo monto monetario viaja en **centavos enteros** (`saldo_centavos`,
+      `monto_centavos`). Nunca se usan decimales flotantes.
+    - `POST /parqueos`, `POST /parqueos/{sesion_id}/finalizar` y
+      `POST /billetera/acreditaciones` exigen el header `Idempotency-Key`
+      (UUID v4). Repetir la misma clave con el mismo cuerpo devuelve la misma
+      respuesta; con cuerpo distinto devuelve `409 IDEMPOTENCIA_CONFLICTO`.
+    - El reloj del servidor es la única fuente de verdad para `vence_en`,
+      `estado_fiscal` y `minutos_excedidos`.
+    - Los errores siempre usan el sobre `{"error": {codigo, mensaje, detalle, trace_id}}`.
+
+    Estados fiscales (`estado_fiscal`):
+    - `ACTIVO`: `ahora < vence_en`.
+    - `EN_GRACIA`: `vence_en <= ahora < vence_en + 15 min`.
+    - `VENCIDO`: `ahora >= vence_en + 15 min`.
+    - `SIN_SESION`: el vehículo no tiene sesión vigente ni vencida por liquidar.
+  contact:
+    name: Equipo SIMERT Digital — UIDE Loja
+  license:
+    name: Uso académico
+
+servers:
+  - url: http://localhost:8000/v1
+    description: Desarrollo local (docker compose)
+  - url: https://api.simert.loja.gob.ec/v1
+    description: Despliegue de demostración
+
+tags:
+  - name: Auth
+    description: Autenticación JWT de conductores, controladores y servicios.
+  - name: Vehículos
+    description: Registro de vehículos y vinculación única del sticker NFC.
+  - name: Billetera
+    description: Saldo virtual, movimientos, órdenes de recarga y acreditación.
+  - name: Parqueo
+    description: Inicio y fin de sesiones validadas por geocerca GPS.
+  - name: Fiscalización
+    description: Consulta de estado por NFC/placa y registro de infracciones.
+  - name: Catálogo
+    description: Zonas tarifarias y tramos regulados (PostGIS).
+  - name: Sistema
+    description: Salud del servicio.
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicia sesión y entrega el par de tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginSolicitud'
+            example:
+              identificacion: '1104567890'
+              contrasena: 'Loja2026*'
+      responses:
+        '200':
+          description: Tokens emitidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionAuth'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Renueva el access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Nuevo par de tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionAuth'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Devuelve el usuario autenticado
+      responses:
+        '200':
+          description: Usuario actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+
+  /vehiculos:
+    get:
+      tags: [Vehículos]
+      summary: Lista los vehículos del conductor autenticado
+      responses:
+        '200':
+          description: Vehículos registrados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Vehiculo'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+    post:
+      tags: [Vehículos]
+      summary: Registra un vehículo (RF-01, paso 1)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehiculoCrear'
+            example:
+              placa: PBX-1234
+              marca: Toyota
+              modelo: Corolla
+              anio: 2021
+              color: Blanco perla
+      responses:
+        '201':
+          description: Vehículo creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehiculo'
+        '409':
+          description: La placa ya está registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: PLACA_YA_REGISTRADA
+                  mensaje: La placa PBX-1234 ya pertenece a otro conductor.
+                  detalle: {placa: PBX-1234}
+                  trace_id: 0f9f3c0b6a1e4b0a
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /vehiculos/{vehiculo_id}:
+    parameters:
+      - $ref: '#/components/parameters/VehiculoId'
+    get:
+      tags: [Vehículos]
+      summary: Detalle de un vehículo con su sticker NFC
+      responses:
+        '200':
+          description: Vehículo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehiculo'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /vehiculos/{vehiculo_id}/nfc:
+    parameters:
+      - $ref: '#/components/parameters/VehiculoId'
+    post:
+      tags: [Vehículos]
+      summary: Vincula por única vez el sticker NFC al vehículo (RF-01, paso 2)
+      description: |
+        El `uid` se lee del sticker del parabrisas. Si el vehículo ya tiene un
+        sticker activo, el `uid` ya está usado por otro vehículo o el tag fue
+        revocado, la operación se rechaza. La relación no se puede reasignar
+        sin una revocación administrativa previa (`DELETE`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uid]
+              properties:
+                uid:
+                  type: string
+                  maxLength: 32
+                  example: '04A2:7B9C:11:60:80'
+      responses:
+        '201':
+          description: Sticker vinculado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NfcVinculo'
+        '409':
+          description: NFC ya vinculado o vehículo con sticker activo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: NFC_YA_VINCULADO
+                  mensaje: El sticker 04A2:7B9C:11:60:80 ya está vinculado a otro vehículo.
+                  detalle: {uid: '04A2:7B9C:11:60:80'}
+                  trace_id: 3c1a9b7e55d24a10
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Vehículos]
+      summary: Revoca el sticker NFC (solo administración)
+      description: |
+        Marca el vínculo como `REVOCADO` y libera el `uid`. Queda registro en
+        `auditoria` con el usuario que revocó y el motivo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo:
+                  type: string
+                  minLength: 10
+                  maxLength: 300
+      responses:
+        '200':
+          description: Vínculo revocado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NfcVinculo'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /billetera:
+    get:
+      tags: [Billetera]
+      summary: Saldo virtual y últimos movimientos del conductor
+      responses:
+        '200':
+          description: Billetera
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Billetera'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+
+  /billetera/movimientos:
+    get:
+      tags: [Billetera]
+      summary: Historial paginado de movimientos
+      parameters:
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de movimientos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaMovimientos'
+
+  /billetera/recargas:
+    post:
+      tags: [Billetera]
+      summary: Genera una orden de recarga con código único (RF-03)
+      description: |
+        Crea la orden en estado `PENDIENTE` con un código legible `SIM-XXXX`
+        que el conductor debe escribir en el concepto de su transferencia.
+        La orden expira a las 24 h.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrdenRecargaCrear'
+            example:
+              monto_centavos: 500
+      responses:
+        '201':
+          description: Orden creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdenRecarga'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /billetera/recargas/{orden_id}:
+    parameters:
+      - $ref: '#/components/parameters/OrdenId'
+    get:
+      tags: [Billetera]
+      summary: Consulta el estado de una orden de recarga
+      responses:
+        '200':
+          description: Orden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdenRecarga'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /billetera/acreditaciones:
+    post:
+      tags: [Billetera]
+      summary: Acredita saldo desde un comprobante bancario conciliado (worker)
+      description: |
+        Endpoint interno del worker de pagos. Requiere rol `SERVICIO`.
+        - Verifica que el remitente pertenezca a un banco oficial.
+        - `numero_comprobante` es único: un segundo intento devuelve
+          `200` con `aplicada: false` y `motivo: COMPROBANTE_DUPLICADO`
+          (nunca acredita dos veces).
+        - La acreditación y el movimiento de billetera ocurren en una sola
+          transacción `SERIALIZABLE`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcreditacionCrear'
+            example:
+              numero_comprobante: '00123456789'
+              banco: BANCO_DE_LOJA
+              remitente: notificaciones@bancodeloja.fin.ec
+              mensaje_id: '<CAF=9x1@mail.bancodeloja.fin.ec>'
+              monto_centavos: 500
+              referencia: SIM-4F7K
+              recibido_en: '2026-12-03T14:05:00Z'
+      responses:
+        '200':
+          description: Resultado de la conciliación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcreditacionResultado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /parqueos:
+    post:
+      tags: [Parqueo]
+      summary: Inicia una sesión de parqueo validando geocerca y saldo (RF-02)
+      description: |
+        El conductor **no vuelve a escanear el NFC**: la app envía su posición
+        GPS y el vehículo seleccionado.
+
+        Reglas:
+        1. El vehículo debe tener sticker NFC activo.
+        2. La posición debe estar dentro de la geocerca del tramo con margen
+           urbano de 15 m (`ST_DWithin(geocerca, punto, 15)`).
+        3. El saldo debe cubrir el **costo máximo** de la zona
+           (Zona A: 100 centavos; Zona B: 75 centavos), que se debita como
+           reserva. Al finalizar se reembolsan los bloques no usados.
+        4. Solo puede existir una sesión `ACTIVA` por vehículo
+           (índice único parcial).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SesionCrear'
+            example:
+              vehiculo_id: 6f1c2b8e-4a51-4c3f-9a1e-0f2d7c9b1a33
+              latitud: -3.995012
+              longitud: -79.204318
+      responses:
+        '201':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionParqueo'
+        '409':
+          description: Ya existe una sesión activa para el vehículo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: SESION_ACTIVA_EXISTENTE
+                  mensaje: El vehículo PBX-1234 ya tiene una sesión activa.
+                  detalle: {sesion_id: 1b7d0c44-1a2e-4f2b-9c11-77a1f0c2b901}
+                  trace_id: 9ab2c7d1e4f34b10
+        '422':
+          description: Fuera de geocerca, saldo insuficiente o vehículo sin NFC
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                fueraDeGeocerca:
+                  value:
+                    error:
+                      codigo: FUERA_DE_GEOCERCA
+                      mensaje: El vehículo está a 42 m del tramo más cercano (máximo 15 m).
+                      detalle: {distancia_m: 42}
+                      trace_id: 5d1c8a0f2b6e4c77
+                saldoInsuficiente:
+                  value:
+                    error:
+                      codigo: SALDO_INSUFICIENTE
+                      mensaje: Se requieren 100 centavos y el saldo es 50.
+                      detalle: {requerido_centavos: 100, saldo_centavos: 50}
+                      trace_id: 7e2b9d4c1f8a4e55
+
+  /parqueos/activo:
+    get:
+      tags: [Parqueo]
+      summary: Sesión vigente del conductor
+      parameters:
+        - in: query
+          name: vehiculo_id
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Si se omite, se busca en todos los vehículos del conductor.
+      responses:
+        '200':
+          description: Sesión vigente o `null`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sesion:
+                    allOf:
+                      - $ref: '#/components/schemas/SesionParqueo'
+                    nullable: true
+
+  /parqueos/{sesion_id}:
+    parameters:
+      - $ref: '#/components/parameters/SesionId'
+    get:
+      tags: [Parqueo]
+      summary: Detalle de una sesión
+      responses:
+        '200':
+          description: Sesión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionParqueo'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /parqueos/{sesion_id}/finalizar:
+    parameters:
+      - $ref: '#/components/parameters/SesionId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [Parqueo]
+      summary: Finaliza la sesión y liquida el saldo (RF-02)
+      description: |
+        Calcula los bloques de 30/60 min iniciados con el reloj del servidor,
+        cobra `bloques_usados * tarifa_bloque_centavos` y acredita el reembolso
+        de la reserva no consumida en la misma transacción. Si la sesión ya
+        estaba finalizada, devuelve el mismo resultado (idempotente).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                latitud:
+                  type: number
+                  format: double
+                longitud:
+                  type: number
+                  format: double
+      responses:
+        '200':
+          description: Sesión finalizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionParqueo'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /fiscalizacion/consulta:
+    get:
+      tags: [Fiscalización]
+      summary: Estado del vehículo por sticker NFC o placa (RF-04)
+      description: |
+        El controlador acerca el teléfono al sticker del parabrisas
+        (`nfc_uid`) o busca manualmente por `placa`. Devuelve el estado fiscal
+        calculado con el reloj del servidor y la infracción sugerida si
+        corresponde.
+      parameters:
+        - in: query
+          name: nfc_uid
+          schema:
+            type: string
+          description: UID leído del sticker. Mutuamente excluyente con `placa`.
+        - in: query
+          name: placa
+          schema:
+            type: string
+          description: Placa normalizada en mayúsculas. Mutuamente excluyente con `nfc_uid`.
+      responses:
+        '200':
+          description: Resultado de la fiscalización
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultaFiscal'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /fiscalizacion/infracciones:
+    post:
+      tags: [Fiscalización]
+      summary: Registra una infracción calculada por el servidor
+      description: |
+        El cliente **no envía el monto**: el servidor lo calcula con la tabla de
+        sanciones de la Ordenanza 050-2022 (16-30 min → $3; 31-60 → $5 + cepo;
+        61-120 → $10 + cepo; >121 → $40 + grúa).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InfraccionCrear'
+            example:
+              sesion_id: 1b7d0c44-1a2e-4f2b-9c11-77a1f0c2b901
+              observacion: Vehículo sin conductor en el tramo 04.
+      responses:
+        '201':
+          description: Infracción registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Infraccion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /zonas:
+    get:
+      tags: [Catálogo]
+      summary: Zonas tarifarias vigentes
+      security: []
+      responses:
+        '200':
+          description: Zonas A y B
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Zona'
+
+  /zonas/{zona_codigo}/tramos:
+    parameters:
+      - in: path
+        name: zona_codigo
+        required: true
+        schema:
+          type: string
+          enum: [A, B]
+    get:
+      tags: [Catálogo]
+      summary: Tramos regulados de una zona con su geocerca
+      security: []
+      responses:
+        '200':
+          description: Tramos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tramo'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /health:
+    get:
+      tags: [Sistema]
+      summary: Estado del servicio
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    VehiculoId:
+      in: path
+      name: vehiculo_id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SesionId:
+      in: path
+      name: sesion_id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrdenId:
+      in: path
+      name: orden_id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      description: UUID v4 generado por el cliente. Vigente 24 h.
+      schema:
+        type: string
+        format: uuid
+    Limite:
+      in: query
+      name: limite
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      in: query
+      name: cursor
+      schema:
+        type: string
+      description: Cursor opaco devuelto en `siguiente_cursor`.
+
+  responses:
+    NoAutenticado:
+      description: Token ausente, vencido o inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: NO_AUTENTICADO
+              mensaje: El token no es válido o expiró.
+              detalle: {}
+              trace_id: 1a2b3c4d5e6f4708
+    SinPermiso:
+      description: El rol del usuario no permite la operación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: SIN_PERMISO
+              mensaje: Esta operación requiere rol CONTROLADOR.
+              detalle: {rol_actual: CONDUCTOR}
+              trace_id: 2b3c4d5e6f704819
+    NoEncontrado:
+      description: El recurso no existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: NO_ENCONTRADO
+              mensaje: No se encontró el vehículo con placa XYZ-0000.
+              detalle: {placa: XYZ-0000}
+              trace_id: 3c4d5e6f7081492a
+    Conflicto:
+      description: Conflicto con el estado actual del recurso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: IDEMPOTENCIA_CONFLICTO
+              mensaje: La Idempotency-Key ya se usó con un cuerpo distinto.
+              detalle: {clave: 0b9f1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d}
+              trace_id: 4d5e6f7081924a3b
+    ValidacionInvalida:
+      description: Datos de entrada inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: VALIDACION_INVALIDA
+              mensaje: La placa debe tener el formato ABC-1234.
+              detalle: {campo: placa}
+              trace_id: 5e6f708192a34b4c
+    DemasiadasSolicitudes:
+      description: Límite de peticiones excedido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              codigo: DEMASIADAS_SOLICITUDES
+              mensaje: Superó el límite de intentos. Reintente en 60 s.
+              detalle: {reintentar_en_s: 60}
+              trace_id: 6f708192a3b44c5d
+
+  schemas:
+    Rol:
+      type: string
+      enum: [CONDUCTOR, CONTROLADOR, ADMIN, SERVICIO]
+
+    Usuario:
+      type: object
+      required: [id, identificacion, nombres, apellidos, rol, activo, creado_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        identificacion:
+          type: string
+          example: '1104567890'
+        nombres:
+          type: string
+          example: Ana
+        apellidos:
+          type: string
+          example: Toledo
+        email:
+          type: string
+          format: email
+          nullable: true
+        rol:
+          $ref: '#/components/schemas/Rol'
+        activo:
+          type: boolean
+        creado_en:
+          type: string
+          format: date-time
+
+    LoginSolicitud:
+      type: object
+      required: [identificacion, contrasena]
+      properties:
+        identificacion:
+          type: string
+          pattern: '^[0-9]{10,13}$'
+        contrasena:
+          type: string
+          minLength: 8
+
+    SesionAuth:
+      type: object
+      required: [access_token, refresh_token, token_type, expira_en, usuario]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expira_en:
+          type: string
+          format: date-time
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    VehiculoCrear:
+      type: object
+      required: [placa, marca, modelo]
+      properties:
+        placa:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{3,4}$'
+          example: PBX-1234
+        marca:
+          type: string
+          maxLength: 60
+        modelo:
+          type: string
+          maxLength: 60
+        anio:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+        color:
+          type: string
+          maxLength: 30
+
+    NfcVinculo:
+      type: object
+      required: [vehiculo_id, uid, estado, vinculado_en]
+      properties:
+        vehiculo_id:
+          type: string
+          format: uuid
+        uid:
+          type: string
+        estado:
+          type: string
+          enum: [ACTIVO, REVOCADO]
+        vinculado_en:
+          type: string
+          format: date-time
+        revocado_en:
+          type: string
+          format: date-time
+          nullable: true
+        motivo_revocacion:
+          type: string
+          nullable: true
+
+    Vehiculo:
+      type: object
+      required: [id, placa, marca, modelo, nfc, creado_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        placa:
+          type: string
+          example: PBX-1234
+        marca:
+          type: string
+        modelo:
+          type: string
+        anio:
+          type: integer
+          nullable: true
+        color:
+          type: string
+          nullable: true
+        nfc:
+          allOf:
+            - $ref: '#/components/schemas/NfcVinculo'
+          nullable: true
+        creado_en:
+          type: string
+          format: date-time
+
+    Billetera:
+      type: object
+      required: [usuario_id, saldo_centavos, actualizado_en, ultimos_movimientos]
+      properties:
+        usuario_id:
+          type: string
+          format: uuid
+        saldo_centavos:
+          type: integer
+          format: int64
+          example: 1250
+        actualizado_en:
+          type: string
+          format: date-time
+        ultimos_movimientos:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/MovimientoBilletera'
+
+    MovimientoBilletera:
+      type: object
+      required: [id, tipo, monto_centavos, saldo_resultante_centavos, concepto, creado_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [CREDITO, DEBITO]
+        monto_centavos:
+          type: integer
+          format: int64
+          minimum: 1
+        saldo_resultante_centavos:
+          type: integer
+          format: int64
+          minimum: 0
+        concepto:
+          type: string
+          enum: [RECARGA, PARQUEO, REEMBOLSO, AJUSTE, REVERSO]
+        referencia:
+          type: string
+          nullable: true
+        creado_en:
+          type: string
+          format: date-time
+
+    PaginaMovimientos:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovimientoBilletera'
+        siguiente_cursor:
+          type: string
+          nullable: true
+
+    OrdenRecargaCrear:
+      type: object
+      required: [monto_centavos]
+      properties:
+        monto_centavos:
+          type: integer
+          format: int64
+          minimum: 100
+          maximum: 50000
+          description: Entre 1.00 y 500.00 USD.
+
+    OrdenRecarga:
+      type: object
+      required: [id, codigo, monto_centavos, estado, expira_en, creada_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+          pattern: '^SIM-[A-Z0-9]{4}$'
+          example: SIM-4F7K
+        monto_centavos:
+          type: integer
+          format: int64
+        estado:
+          type: string
+          enum: [PENDIENTE, PAGADA, EXPIRADA, ANULADA]
+        expira_en:
+          type: string
+          format: date-time
+        creada_en:
+          type: string
+          format: date-time
+        pagada_en:
+          type: string
+          format: date-time
+          nullable: true
+
+    AcreditacionCrear:
+      type: object
+      required:
+        [numero_comprobante, banco, remitente, mensaje_id, monto_centavos, recibido_en]
+      properties:
+        numero_comprobante:
+          type: string
+          maxLength: 64
+        banco:
+          type: string
+          enum: [BANCO_DE_LOJA, PICHINCHA, GUAYAQUIL]
+        remitente:
+          type: string
+          format: email
+        mensaje_id:
+          type: string
+          maxLength: 255
+        monto_centavos:
+          type: integer
+          format: int64
+          minimum: 1
+        referencia:
+          type: string
+          nullable: true
+          description: Código `SIM-XXXX` detectado en el correo.
+        recibido_en:
+          type: string
+          format: date-time
+
+    AcreditacionResultado:
+      type: object
+      required: [aplicada, saldo_centavos]
+      properties:
+        aplicada:
+          type: boolean
+        motivo:
+          type: string
+          nullable: true
+          enum:
+            - COMPROBANTE_DUPLICADO
+            - ORDEN_NO_ENCONTRADA
+            - ORDEN_EXPIRADA
+            - MONTO_NO_COINCIDE
+            - REMITENTE_NO_AUTORIZADO
+        movimiento_id:
+          type: string
+          format: uuid
+          nullable: true
+        orden_id:
+          type: string
+          format: uuid
+          nullable: true
+        saldo_centavos:
+          type: integer
+          format: int64
+
+    SesionCrear:
+      type: object
+      required: [vehiculo_id, latitud, longitud]
+      properties:
+        vehiculo_id:
+          type: string
+          format: uuid
+        latitud:
+          type: number
+          format: double
+          minimum: -5.5
+          maximum: -3.5
+          example: -3.995012
+        longitud:
+          type: number
+          format: double
+          minimum: -80.5
+          maximum: -78.5
+          example: -79.204318
+
+    SesionParqueo:
+      type: object
+      required:
+        [
+          id,
+          vehiculo_id,
+          placa,
+          tramo_id,
+          tramo_nombre,
+          zona_codigo,
+          estado,
+          estado_fiscal,
+          inicio_en,
+          vence_en,
+          minutos_transcurridos,
+          minutos_restantes,
+          tarifa_bloque_centavos,
+          bloque_minutos,
+          maximo_minutos,
+          monto_reservado_centavos,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehiculo_id:
+          type: string
+          format: uuid
+        placa:
+          type: string
+        tramo_id:
+          type: string
+          format: uuid
+        tramo_nombre:
+          type: string
+        zona_codigo:
+          type: string
+          enum: [A, B]
+        estado:
+          type: string
+          enum: [ACTIVA, FINALIZADA, EXPIRADA]
+        estado_fiscal:
+          $ref: '#/components/schemas/EstadoFiscal'
+        inicio_en:
+          type: string
+          format: date-time
+        vence_en:
+          type: string
+          format: date-time
+        fin_en:
+          type: string
+          format: date-time
+          nullable: true
+        minutos_transcurridos:
+          type: integer
+          minimum: 0
+        minutos_restantes:
+          type: integer
+          minimum: 0
+        tarifa_bloque_centavos:
+          type: integer
+          example: 25
+        bloque_minutos:
+          type: integer
+          example: 30
+        maximo_minutos:
+          type: integer
+          example: 120
+        monto_reservado_centavos:
+          type: integer
+          example: 100
+        monto_cobrado_centavos:
+          type: integer
+          nullable: true
+          example: 50
+        reembolso_centavos:
+          type: integer
+          nullable: true
+          example: 50
+
+    EstadoFiscal:
+      type: string
+      enum: [ACTIVO, EN_GRACIA, VENCIDO, SIN_SESION]
+
+    InfraccionCrear:
+      type: object
+      required: [sesion_id]
+      properties:
+        sesion_id:
+          type: string
+          format: uuid
+        observacion:
+          type: string
+          maxLength: 300
+
+    Infraccion:
+      type: object
+      required:
+        [
+          id,
+          sesion_id,
+          vehiculo_id,
+          placa,
+          controlador_id,
+          minutos_excedidos,
+          monto_centavos,
+          cepo,
+          grua,
+          estado,
+          creada_en,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sesion_id:
+          type: string
+          format: uuid
+        vehiculo_id:
+          type: string
+          format: uuid
+        placa:
+          type: string
+        controlador_id:
+          type: string
+          format: uuid
+        minutos_excedidos:
+          type: integer
+          minimum: 16
+        monto_centavos:
+          type: integer
+          example: 300
+        cepo:
+          type: boolean
+        grua:
+          type: boolean
+        estado:
+          type: string
+          enum: [REGISTRADA, PAGADA, ANULADA]
+        observacion:
+          type: string
+          nullable: true
+        creada_en:
+          type: string
+          format: date-time
+
+    ConsultaFiscal:
+      type: object
+      required:
+        [
+          consultado_por,
+          vehiculo,
+          estado_fiscal,
+          consultado_en,
+        ]
+      properties:
+        consultado_por:
+          type: string
+          enum: [NFC, PLACA]
+        vehiculo:
+          $ref: '#/components/schemas/Vehiculo'
+        sesion:
+          allOf:
+            - $ref: '#/components/schemas/SesionParqueo'
+          nullable: true
+        estado_fiscal:
+          $ref: '#/components/schemas/EstadoFiscal'
+        minutos_excedidos:
+          type: integer
+          minimum: 0
+        infraccion_sugerida:
+          allOf:
+            - $ref: '#/components/schemas/InfraccionSugerida'
+          nullable: true
+        consultado_en:
+          type: string
+          format: date-time
+
+    InfraccionSugerida:
+      type: object
+      required: [minutos_excedidos, monto_centavos, cepo, grua]
+      properties:
+        minutos_excedidos:
+          type: integer
+        monto_centavos:
+          type: integer
+          example: 500
+        cepo:
+          type: boolean
+        grua:
+          type: boolean
+
+    Zona:
+      type: object
+      required:
+        [
+          id,
+          codigo,
+          nombre,
+          tarifa_hora_centavos,
+          tarifa_bloque_centavos,
+          bloque_minutos,
+          maximo_minutos,
+          gracia_minutos,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+          enum: [A, B]
+        nombre:
+          type: string
+        tarifa_hora_centavos:
+          type: integer
+          example: 50
+        tarifa_bloque_centavos:
+          type: integer
+          example: 25
+        bloque_minutos:
+          type: integer
+          example: 30
+        maximo_minutos:
+          type: integer
+          example: 120
+        gracia_minutos:
+          type: integer
+          example: 15
+
+    Tramo:
+      type: object
+      required: [id, zona_codigo, nombre, capacidad_cajones, geocerca]
+      properties:
+        id:
+          type: string
+          format: uuid
+        zona_codigo:
+          type: string
+          enum: [A, B]
+        nombre:
+          type: string
+          example: 'Tramo 04 — 18 de Noviembre (Ramón Pinto a Sucre)'
+        desde_calle:
+          type: string
+          nullable: true
+        hasta_calle:
+          type: string
+          nullable: true
+        capacidad_cajones:
+          type: integer
+          minimum: 1
+        longitud_m:
+          type: number
+          nullable: true
+        geom:
+          type: object
+          description: GeoJSON LineString del eje del tramo.
+          example:
+            type: LineString
+            coordinates:
+              - [-79.204318, -3.995012]
+              - [-79.204201, -3.994871]
+        geocerca:
+          type: object
+          description: GeoJSON Polygon con buffer de 15 m sobre el eje.
+          example:
+            type: Polygon
+            coordinates:
+              - [[-79.204400, -3.995100], [-79.204100, -3.994800], [-79.204000, -3.994900], [-79.204400, -3.995100]]
+
+    Salud:
+      type: object
+      required: [estado, version, ahora]
+      properties:
+        estado:
+          type: string
+          enum: [ok, degradado]
+        version:
+          type: string
+          example: 1.0.0
+        ahora:
+          type: string
+          format: date-time
+        base_datos:
+          type: string
+          enum: [ok, error]
+
+    Error:
+      type: object
+      required: [codigo, mensaje, trace_id]
+      properties:
+        codigo:
+          type: string
+          enum:
+            [
+              VALIDACION_INVALIDA,
+              NO_AUTENTICADO,
+              SIN_PERMISO,
+              NO_ENCONTRADO,
+              CONFLICTO,
+              IDEMPOTENCIA_CONFLICTO,
+              PLACA_YA_REGISTRADA,
+              NFC_YA_VINCULADO,
+              VEHICULO_SIN_NFC,
+              SESION_ACTIVA_EXISTENTE,
+              FUERA_DE_GEOCERCA,
+              SALDO_INSUFICIENTE,
+              ORDEN_EXPIRADA,
+              COMPROBANTE_DUPLICADO,
+              REMITENTE_NO_AUTORIZADO,
+              MONTO_NO_COINCIDE,
+              INFRACCION_DUPLICADA,
+              DEMASIADAS_SOLICITUDES,
+              ERROR_INTERNO,
+            ]
+        mensaje:
+          type: string
+        detalle:
+          type: object
+          additionalProperties: true
+        trace_id:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'

@@ -7,6 +7,19 @@ validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo
 > **Alcance de esta entrega:** práctica **GPE S6 — Tema claro/oscuro y diseño adaptable**,
 > implementada únicamente en `mobile_app/`. No se modificaron `backend/` ni `database/`.
 
+## Documentación del proyecto
+
+| Documento | Contenido |
+| :--- | :--- |
+| [`docs/SRS_GA-2.1.md`](docs/SRS_GA-2.1.md) | Requisitos RF-01..06 y RNF-01..05 con criterios de aceptación, estados y trazabilidad. |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1 (fuente única de verdad de campos y errores). |
+| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS, constraints, índices y datos semilla. |
+| [`docs/CONVENCIONES.md`](docs/CONVENCIONES.md) | Nombres, dinero en centavos, fechas UTC, errores, git y DoD. |
+| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | C4, flujos críticos, despliegue y ADR. |
+| [`docs/TABLERO_SCRUM.md`](docs/TABLERO_SCRUM.md) | Backlog TS-01..TS-18 con dependencias y ruta crítica. |
+| [`docs/CONTEXTO_PROYECTO.md`](docs/CONTEXTO_PROYECTO.md) | Memoria de decisiones del proyecto. |
+| [`AGENTS.md`](AGENTS.md) | Reglas de negocio inamovibles y protocolo para agentes de IA. |
+
 ## GPE S6: Tema claro/oscuro y diseño adaptable
 
 ### 1. Asignación de pantallas por integrante
