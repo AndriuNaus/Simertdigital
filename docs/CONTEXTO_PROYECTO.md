@@ -12,7 +12,7 @@
   - `worker_pagos/`: Servicio Python desacoplado que lee correo IMAP/Gmail API y usa salida estructurada JSON para extraer comprobantes bancarios.
 - **Reglas de diseño:**
   - Todas las marcas de tiempo en BD se guardan en UTC (`TIMESTAMPTZ`), convirtiendo a `America/Guayaquil` (GMT-5) en la capa de presentación.
-  - Los montos monetarios se almacenan como `NUMERIC(10, 2)` o enteros en centavos (`INTEGER`), nunca `FLOAT`.
+  - Los montos monetarios se almacenan como enteros en centavos (`BIGINT`/`INTEGER`, ver `docs/MODELO_DATOS.md`), nunca `FLOAT` ni `NUMERIC` con decimales.
   - **Tema (GPE S6):** semilla `#004B87`; `construirTema(Brightness)` produce claro/oscuro; `SimertEstadoColors` expone pares fondo/texto por estado con contraste WCAG AA/AAA; el modo se controla con `ValueNotifier<ThemeMode>` (`system` por defecto).
   - **Breakpoints UI:** 600 dp para `NavigationBar` ↔ `NavigationRail`, 480 dp para `Column` ↔ `Row` en la sesión del conductor y 840 dp para maestro-detalle en fiscalización. Las pantallas no usan `Colors.*` ni `Color(0x...)`; todo color viene de `ColorScheme` o de la extensión semántica.
 - **Contrato y modelo de datos (2026-12-03):**
@@ -21,6 +21,8 @@
   - **Cobro por bloques:** el bloque mínimo cuesta siempre 25 centavos; dura 30 min en Zona A y 60 min en Zona B. Al iniciar se reserva el costo máximo (A: 100 ¢, B: 75 ¢) y al finalizar se cobran los bloques usados y se reembolsa el excedente. Evita fracciones de centavo y saldo negativo.
   - **Estados:** la sesión persiste `ACTIVA`/`FINALIZADA`/`EXPIRADA`; el estado fiscal (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`) es derivado y se calcula con el reloj del servidor.
   - **Geocerca:** `ST_DWithin(tramo.geom::geography, punto, 15)`; la geocerca poligonal se genera con `ST_Buffer(..., 15)` desde el eje del tramo.
+  - **Esquema (16 tablas):** `usuarios`, `vehiculos`, `nfc_tags`, `recuperaciones_contrasena`, `billeteras`, `movimientos_billetera`, `ordenes_recarga`, `comprobantes_bancarios`, `zonas`, `tramos`, `sesiones_parqueo`, `infracciones`, `turnos_controlador`, `verificaciones`, `claves_idempotencia` y `auditoria`.
+  - **Pantallas de diseño:** el PDF "SIMERT Digital – Pantallas de la app" es solo referencia visual; ante conflicto mandan `AGENTS.md` y `docs/`.
 
 ## 3. Registro de Avances y Decisiones (Actualizar en cada sesión)
 - **[2026-11-28] TS-01 Completado:** Pipeline KDD finalizado con 3,157 registros y 86 features.

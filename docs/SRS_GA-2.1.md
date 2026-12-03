@@ -54,8 +54,10 @@ electrónica y gestión de recursos de apelación.
 
 **Flujo principal**
 1. El conductor registra placa, marca y modelo.
-2. La app lee el `uid` del sticker del parabrisas.
-3. El servidor verifica que ni el vehículo ni el `uid` tengan un vínculo activo.
+2. La app lee el `uid` y el `codigo_impreso` (`LJ-XXXX-XXXX`, grabado en el
+   NDEF) del sticker del parabrisas en una sola lectura.
+3. El servidor verifica que ni el vehículo, ni el `uid`, ni el `codigo_impreso`
+   tengan un vínculo activo.
 4. Se crea el registro `nfc_tags` en estado `ACTIVO`.
 
 **Flujos alternativos**
@@ -183,13 +185,20 @@ Escenario: remitente falso
 ### RF-04 (Obligatorio) — Fiscalización por NFC o placa
 
 **Actor:** Controlador. **Endpoints:** `GET /fiscalizacion/consulta`,
-`POST /fiscalizacion/infracciones`.
+`POST /fiscalizacion/infracciones`, `GET /fiscalizacion/infracciones`,
+`POST /fiscalizacion/infracciones/{id}/evidencia`, `GET /fiscalizacion/resumen`,
+`GET /fiscalizacion/verificaciones`.
 
 **Flujo principal**
-1. El controlador acerca el teléfono al sticker o busca por placa.
-2. El servidor resuelve vehículo → sesión vigente y calcula `estado_fiscal`.
+1. El controlador acerca el teléfono al sticker o busca por código impreso o
+   placa.
+2. El servidor resuelve vehículo → sesión vigente, calcula `estado_fiscal` y
+   guarda la consulta en `verificaciones`.
 3. Devuelve minutos restantes o excedidos y la infracción sugerida.
 4. Si procede, registra la infracción; el monto lo calcula el servidor.
+   Opcionalmente adjunta una foto de evidencia (JPEG/PNG, máx. 5 MB).
+5. La pantalla de inicio del controlador muestra su turno, sector y los
+   contadores por estado desde `GET /fiscalizacion/resumen`.
 
 **Criterios de aceptación**
 
@@ -297,10 +306,11 @@ vence por tiempo sin finalizarse.
 
 | RF | Endpoint(s) | Tablas | Prueba |
 | :--- | :--- | :--- | :--- |
-| RF-01 | `POST /vehiculos`, `POST /vehiculos/{id}/nfc` | `vehiculos`, `nfc_tags` | `test_nfc_unico` |
-| RF-02 | `POST /parqueos`, `POST /parqueos/{id}/finalizar` | `sesiones_parqueo`, `tramos`, `billeteras` | `test_geocerca`, `test_sesion_unica` |
+| RF-01 | `POST /auth/registro`, `POST /vehiculos`, `POST /vehiculos/{id}/nfc` | `usuarios`, `billeteras`, `vehiculos`, `nfc_tags` | `test_nfc_unico`, `test_registro` |
+| RF-02 | `POST /parqueos`, `POST /parqueos/{id}/finalizar` | `sesiones_parqueo`, `tramos`, `billeteras` | `test_geocerca`, `test_sesion_unica`, `test_gps_impreciso` |
 | RF-03 | `POST /billetera/recargas`, `POST /billetera/acreditaciones` | `ordenes_recarga`, `comprobantes_bancarios` | `test_conciliacion` |
-| RF-04 | `GET /fiscalizacion/consulta`, `POST /fiscalizacion/infracciones` | `sesiones_parqueo`, `infracciones` | `test_fiscalizacion` |
+| RF-04 | `/fiscalizacion/consulta`, `/fiscalizacion/infracciones` (+ `/evidencia`), `/fiscalizacion/resumen`, `/fiscalizacion/verificaciones` | `sesiones_parqueo`, `infracciones`, `verificaciones`, `turnos_controlador` | `test_fiscalizacion`, `test_resumen_turno` |
+| Cuentas | `POST /auth/login`, `/auth/refresh`, `/auth/recuperacion`, `/auth/recuperacion/confirmar` | `usuarios`, `recuperaciones_contrasena` | `test_recuperacion_un_solo_uso` |
 | RF-05 | Todos los `POST` críticos | `claves_idempotencia`, `sesiones_parqueo` | `test_idempotencia`, `test_concurrencia` |
 | RF-06 | `GET /zonas/{codigo}/tramos` | `tramos` | `test_ocupacion` |
 | RNF-04 | Catálogo | `zonas` | `test_tarifas_ordenanza` |
@@ -312,6 +322,8 @@ vence por tiempo sin finalizarse.
 - Los remitentes bancarios oficiales son Banco de Loja, Pichincha y Guayaquil;
   cualquier otro dominio se rechaza aunque el asunto sea verosímil.
 - El GPS del teléfono puede tener error de ±10 m; el margen de 15 m lo absorbe.
+  Si la app reporta `precision_m` mayor a 15 m, el inicio se rechaza con
+  `GPS_IMPRECISO` sin cobrar (umbral a revisar en TS-15).
 - La app no opera sin conexión: la geocerca y el saldo se validan en servidor.
 
 ## 9. Historial de cambios
@@ -320,3 +332,4 @@ vence por tiempo sin finalizarse.
 | :--- | :--- | :--- |
 | 1.0.0 | 25/11/2026 | Versión inicial con RF-01..06 y RNF-01..04. |
 | 1.1.0 | 03/12/2026 | Criterios de aceptación, flujos alternativos, estados fiscales, modelo de cobro por bloques, matriz de trazabilidad y RNF-05. |
+| 1.2.0 | 03/12/2026 | Registro y recuperación de cuenta, código impreso del sticker, verificaciones y turnos del controlador, foto de evidencia y `GPS_IMPRECISO` (contrato v1.1.0, 16 tablas). |

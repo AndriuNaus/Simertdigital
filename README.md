@@ -12,8 +12,8 @@ validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo
 | Documento | Contenido |
 | :--- | :--- |
 | [`docs/SRS_GA-2.1.md`](docs/SRS_GA-2.1.md) | Requisitos RF-01..06 y RNF-01..05 con criterios de aceptación, estados y trazabilidad. |
-| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1 (fuente única de verdad de campos y errores). |
-| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS, constraints, índices y datos semilla. |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1.1.0, 26 rutas (fuente única de verdad de campos y errores). |
+| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS de 16 tablas, constraints, índices y datos semilla. |
 | [`docs/CONVENCIONES.md`](docs/CONVENCIONES.md) | Nombres, dinero en centavos, fechas UTC, errores, git y DoD. |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | C4, flujos críticos, despliegue y ADR. |
 | [`docs/TABLERO_SCRUM.md`](docs/TABLERO_SCRUM.md) | Backlog TS-01..TS-18 con dependencias y ruta crítica. |

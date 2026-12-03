@@ -14,7 +14,9 @@ Eres un agente de ingeniería de software que trabaja en **SIMERT Digital con NF
    - El sticker NFC va **únicamente en el parabrisas del vehículo** (no hay tags en los cajones de la calle).
    - El conductor escanea el sticker **una sola vez** al registrar su vehículo (`RF-01`). La relación `(vehiculo_id, nfc_uid)` es única y no reasignable sin revocación administrativa.
    - Para iniciar o finalizar un parqueo (`RF-02`), el conductor **NO vuelve a escanear el NFC**: selecciona su vehículo en la app, se valida su ubicación GPS dentro de una geocerca autorizada en PostGIS (`ST_Contains` / `ST_DWithin` con margen urbano de 15 m) y se debita su saldo virtual.
-   - El **Controlador Municipal** (`RF-04`) sí escanea el sticker NFC del parabrisas para consultar en tiempo real el estado (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), con respaldo de búsqueda manual por placa.
+   - Cada sticker trae un **código impreso** (`LJ-XXXX-XXXX`, columna `nfc_tags.codigo_impreso`) grabado también en su NDEF: se guarda al vincular y sirve de respaldo manual para el controlador.
+   - El **Controlador Municipal** (`RF-04`) sí escanea el sticker NFC del parabrisas para consultar en tiempo real el estado (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), con respaldo de búsqueda manual por código impreso o placa. Cada consulta queda en `verificaciones` y se cuenta dentro de su turno (`turnos_controlador`).
+   - **No existe "extender tiempo":** al iniciar se reserva el máximo continuo de la zona; al finalizar se cobra lo usado y se reembolsa el resto.
 2. **Tarifas y Tiempos Oficiales (Ordenanza 050-2022):**
    - **Zona A (Centro Histórico, incluye calle 18 de Noviembre):** `$0.50 / hora` (`$0.25 / 30 min`), tiempo máximo continuo **2 horas (120 min)**.
    - **Zona B (Perímetro / sectores regulados):** `$0.25 / hora`, tiempo máximo continuo **3 horas (180 min)**.
@@ -48,7 +50,22 @@ simert-digital-nfc/
 └── docker-compose.yml         # PostgreSQL/PostGIS + Backend + Worker local
 ```
 
-## 4. Mapa de Documentos (qué leer antes de tocar código)
+## 4. Modelo de Datos (16 tablas, `docs/MODELO_DATOS.md`)
+
+| Grupo | Tablas |
+| :--- | :--- |
+| Identidad y vehículos | `usuarios`, `vehiculos`, `nfc_tags`, `recuperaciones_contrasena` |
+| Billetera y recargas | `billeteras`, `movimientos_billetera`, `ordenes_recarga`, `comprobantes_bancarios` |
+| Catálogo y parqueo | `zonas`, `tramos`, `sesiones_parqueo`, `infracciones` |
+| Fiscalización | `turnos_controlador`, `verificaciones` |
+| Soporte | `claves_idempotencia`, `auditoria` |
+
+No se crean tablas, columnas ni tipos fuera de esta lista sin actualizar antes
+`docs/MODELO_DATOS.md` y `docs/openapi.yaml` (contrato v1.1.0, 26 rutas).
+Las pantallas de diseño (PDF "SIMERT Digital – Pantallas de la app") son solo
+referencia visual: ante cualquier conflicto mandan este archivo y `docs/`.
+
+## 5. Mapa de Documentos (qué leer antes de tocar código)
 
 | Si vas a… | Lee primero |
 | :--- | :--- |
@@ -58,7 +75,7 @@ simert-digital-nfc/
 | Tomar una decisión de arquitectura | `docs/ARQUITECTURA.md` (ADR) y luego registrarla |
 | Saber qué sigue | `docs/TABLERO_SCRUM.md` (dependencias y ruta crítica) |
 
-## 5. Protocolo de Trabajo para Agentes (OpenCode / Claude / Codex / Gemini)
+## 6. Protocolo de Trabajo para Agentes (OpenCode / Claude / Codex / Gemini)
 - **Contrato primero:** si un campo, endpoint o estado no existe en `docs/openapi.yaml`, **primero se agrega ahí** (y al `MODELO_DATOS.md` si toca persistencia) y recién después se implementa. Nunca inventes nombres de campos.
 - **Trazabilidad Scrum:** al iniciar o terminar una tarea, actualiza su estado (`Por Hacer` -> `En Progreso` -> `Completado`) en `docs/TABLERO_SCRUM.md` e indica el ID (`TS-XX`) en los mensajes de commit (`feat(TS-03): ...`).
 - **Memoria persistente:** toda decisión técnica relevante (esquema, contrato, umbral GPS, regla de cobro) se documenta en `docs/CONTEXTO_PROYECTO.md` y, si es estructural, como ADR en `docs/ARQUITECTURA.md`.

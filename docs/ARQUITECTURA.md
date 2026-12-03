@@ -204,11 +204,32 @@ usuario humano.
 **Consecuencias:** autorización simple y sin sesiones en servidor; la rotación
 del token de servicio se hace por variable de entorno.
 
+### ADR-0011 — Recuperación de contraseña con token de un solo uso
+
+**Contexto:** el conductor necesita restablecer su contraseña sin intervención
+de la Dirección de Tránsito.
+**Decisión:** tabla `recuperaciones_contrasena` que guarda solo el SHA-256 del
+token, vigencia de 30 min y `usado_en`. `POST /auth/recuperacion` responde
+siempre `202` para no revelar qué cuentas existen.
+**Consecuencias:** un token filtrado de la base no sirve; el envío de correo
+reutiliza la cuenta de servicio del worker.
+
+### ADR-0012 — Registro de verificaciones y turnos del controlador
+
+**Contexto:** la pantalla del controlador muestra su turno, sector y contadores
+de vehículos verificados, y la lista de últimas verificaciones.
+**Decisión:** tabla append-only `verificaciones` (una fila por consulta) y tabla
+`turnos_controlador` con exclusión de cruces (`btree_gist`). Los contadores se
+calculan con `GROUP BY estado_fiscal` desde el inicio del turno.
+**Consecuencias:** los datos sirven también al dashboard (TS-13); los turnos se
+cargan por semilla en el MVP, sin endpoint de administración.
+
 ## 7. Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación |
 | :--- | :--- | :--- |
-| Error de GPS mayor a 15 m | Rechazo de un parqueo legítimo | Margen de 15 m + mensaje con distancia al tramo |
+| Error de GPS mayor a 15 m | Rechazo de un parqueo legítimo | Margen de 15 m + mensaje con distancia al tramo + `GPS_IMPRECISO` cuando la app reporta baja precisión |
+| Sticker ilegible en la calle | El controlador no puede verificar | Búsqueda manual por `codigo_impreso` o placa |
 | Correo bancario con formato nuevo | Recarga no acreditada | Parser con validación estricta y bandeja de revisión manual |
 | Suplantación de remitente | Acreditación fraudulenta | Lista blanca de dominios + verificación de `numero_comprobante` |
 | Concurrencia en el saldo | Doble débito | Transacción `SERIALIZABLE`, `FOR UPDATE`, checks e idempotencia |
