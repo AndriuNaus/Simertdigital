@@ -1,0 +1,51 @@
+# Entorno local de SIMERT Digital (TS-05): `docker compose up --build`
+# Ver docs/ARQUITECTURA.md §5. Las variables vienen de `.env` (copia de .env.example).
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-simert}
+      POSTGRES_USER: ${POSTGRES_USER:-simert}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-simert}
+      TZ: UTC
+    ports:
+      - "${DB_PUERTO:-5432}:5432"
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-simert}:${POSTGRES_PASSWORD:-simert}@db:5432/${POSTGRES_DB:-simert}
+      NIVEL_LOG: ${NIVEL_LOG:-INFO}
+    ports:
+      - "${API_PUERTO:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: ./worker_pagos
+    environment:
+      API_URL: http://backend:8000/v1
+      INTERVALO_SEGUNDOS: ${INTERVALO_SEGUNDOS:-300}
+      NIVEL_LOG: ${NIVEL_LOG:-INFO}
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+volumes:
+  datos_db:

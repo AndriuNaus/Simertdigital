@@ -1,0 +1,9 @@
+# Variables sensibles (docs/ARQUITECTURA.md §5)
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/

@@ -20,6 +20,30 @@ validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo
 | [`docs/CONTEXTO_PROYECTO.md`](docs/CONTEXTO_PROYECTO.md) | Memoria de decisiones del proyecto. |
 | [`AGENTS.md`](AGENTS.md) | Reglas de negocio inamovibles y protocolo para agentes de IA. |
 
+## Entorno local con Docker (TS-05)
+
+Requisitos: Docker Desktop (o Docker Engine con Compose v2).
+
+```bash
+cp .env.example .env          # ajusta POSTGRES_PASSWORD
+docker compose up --build     # db (PostGIS) + backend + worker
+```
+
+| Servicio | Qué hace | Cómo comprobarlo |
+| :--- | :--- | :--- |
+| `db` | PostgreSQL 16 + PostGIS 3.4, datos en el volumen `datos_db` | `psql "postgresql://simert:<clave>@localhost:5432/simert"` |
+| `backend` | API FastAPI en `http://localhost:8000/v1` | `curl http://localhost:8000/v1/health` → `{"estado":"ok",…,"base_datos":"ok"}` |
+| `worker` | Esqueleto de `worker_pagos`: comprueba la API cada `INTERVALO_SEGUNDOS` | `docker compose logs -f worker` |
+
+Documentación interactiva de lo implementado: `http://localhost:8000/v1/docs`.
+Las tablas aún no existen: las migraciones llegan con **TS-03**.
+
+Pruebas del backend sin Docker:
+
+```bash
+cd backend && pip install -r requirements-dev.txt && ruff check . && pytest
+```
+
 ## GPE S6: Tema claro/oscuro y diseño adaptable
 
 ### 1. Asignación de pantallas por integrante
