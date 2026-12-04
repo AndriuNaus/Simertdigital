@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- En desarrollo el backend local de docker compose responde por HTTP
+         (http://10.0.2.2:8000/v1 desde el emulador). -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
