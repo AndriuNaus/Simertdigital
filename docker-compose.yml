@@ -19,6 +19,23 @@ services:
       timeout: 5s
       retries: 20
 
+  # TS-03: aplica database/migrations/*.sql (idempotentes) en cada arranque.
+  migraciones:
+    image: postgis/postgis:16-3.4
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-simert}:${POSTGRES_PASSWORD:-simert}@db:5432/${POSTGRES_DB:-simert}
+      PGOPTIONS: -c client_min_messages=warning
+    volumes:
+      - ./database:/database:ro
+    entrypoint:
+      - sh
+      - -c
+      - for f in /database/migrations/*.sql; do echo "Aplicando $$f"; psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$$f" || exit 1; done
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   backend:
     build: ./backend
     environment:
@@ -27,8 +44,8 @@ services:
     ports:
       - "${API_PUERTO:-8000}:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/health')"]
       interval: 10s

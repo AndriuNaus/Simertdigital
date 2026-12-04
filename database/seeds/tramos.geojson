@@ -1,0 +1,271 @@
+{
+  "type": "FeatureCollection",
+  "name": "tramos_18_de_noviembre",
+  "_nota": "PROVISIONAL: eje recto norte-sur con cuadras de ~100 m y 10 cajones por tramo, solo para desarrollo. Reemplazar por el trazado real de la calle 18 de Noviembre (Ramón Pinto a Juan José Peña) y la capacidad del dataset KDD, y regenerar 0008_seeds.sql.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 01 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9939
+          ],
+          [
+            -79.204318,
+            -3.9948
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 02 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9948
+          ],
+          [
+            -79.204318,
+            -3.9957
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 03 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9957
+          ],
+          [
+            -79.204318,
+            -3.9966
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 04 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9966
+          ],
+          [
+            -79.204318,
+            -3.9975
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 05 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9975
+          ],
+          [
+            -79.204318,
+            -3.9984
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 06 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9984
+          ],
+          [
+            -79.204318,
+            -3.9993
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 07 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -3.9993
+          ],
+          [
+            -79.204318,
+            -4.0002
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 08 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -4.0002
+          ],
+          [
+            -79.204318,
+            -4.0011
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 09 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -4.0011
+          ],
+          [
+            -79.204318,
+            -4.002
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 10 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -4.002
+          ],
+          [
+            -79.204318,
+            -4.0029
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Tramo 11 — 18 de Noviembre",
+        "zona": "A",
+        "desde_calle": null,
+        "hasta_calle": null,
+        "capacidad_cajones": 10,
+        "provisional": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.204318,
+            -4.0029
+          ],
+          [
+            -79.204318,
+            -4.0038
+          ]
+        ]
+      }
+    }
+  ]
+}
