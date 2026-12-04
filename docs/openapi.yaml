@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: SIMERT Digital con NFC — API REST
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Contrato único de la API del SIMERT Digital (Municipio de Loja).
 
@@ -432,6 +432,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrdenRecarga'
+        '409':
+          description: |
+            Ya existe una orden `PENDIENTE` vigente (solo se permite una por
+            usuario). `detalle` trae su `orden_id` y `codigo` para que la app la
+            muestre en lugar de crear otra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: CONFLICTO
+                  mensaje: Ya tienes una orden de recarga pendiente (SIM-4F7K).
+                  detalle: {orden_id: 2c9e1f4a-7b3d-4e8a-9f10-5a6b7c8d9e01, codigo: SIM-4F7K}
+                  trace_id: 7c8d9e0f1a2b4c3d
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
 
@@ -765,6 +780,10 @@ paths:
         El cliente **no envía el monto**: el servidor lo calcula con la tabla de
         sanciones de la Ordenanza 050-2022 (16-30 min → $3; 31-60 → $5 + cepo;
         61-120 → $10 + cepo; >121 → $40 + grúa).
+
+        La sesión debe seguir `ACTIVA` con `estado_fiscal = VENCIDO` y al menos
+        16 minutos excedidos; si no, `422 VALIDACION_INVALIDA`. Una sesión con
+        una infracción no anulada devuelve `409 INFRACCION_DUPLICADA`.
       requestBody:
         required: true
         content:
@@ -783,8 +802,20 @@ paths:
                 $ref: '#/components/schemas/Infraccion'
         '403':
           $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
         '409':
-          $ref: '#/components/responses/Conflicto'
+          description: La sesión ya tiene una infracción registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: INFRACCION_DUPLICADA
+                  mensaje: La sesión ya tiene una infracción registrada.
+                  detalle: {infraccion_id: 8e7d6c5b-4a39-4281-b7f6-e5d4c3b2a190}
+                  trace_id: 8d9e0f1a2b3c4d5e
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
 
@@ -841,6 +872,47 @@ paths:
                   trace_id: 4b6d8f0a2c3e4a15
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
+
+  /evidencias/{infraccion_id}:
+    parameters:
+      - $ref: '#/components/parameters/InfraccionId'
+    get:
+      tags: [Fiscalización]
+      summary: Entrega la foto de evidencia con la URL firmada
+      description: |
+        Es la ruta a la que apunta `Infraccion.evidencia_url`. No usa token: la
+        autorización es la firma HMAC-SHA256 de `infraccion_id` y `expira`
+        (epoch en segundos), válida 15 minutos. Firma inválida o vencida →
+        `403 SIN_PERMISO`.
+      security: []
+      parameters:
+        - in: query
+          name: expira
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: firma
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: La foto
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
 
   /zonas:
     get:

@@ -61,7 +61,7 @@ simert-digital-nfc/
 | Soporte | `claves_idempotencia`, `auditoria` |
 
 No se crean tablas, columnas ni tipos fuera de esta lista sin actualizar antes
-`docs/MODELO_DATOS.md` y `docs/openapi.yaml` (contrato v1.1.0, 26 rutas).
+`docs/MODELO_DATOS.md` y `docs/openapi.yaml` (contrato v1.2.0, 27 rutas).
 Las pantallas de diseño (PDF "SIMERT Digital – Pantallas de la app") son solo
 referencia visual: ante cualquier conflicto mandan este archivo y `docs/`.
 
