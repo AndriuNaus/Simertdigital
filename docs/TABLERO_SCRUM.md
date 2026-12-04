@@ -18,7 +18,7 @@
 | **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.1.0, 26 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
 | **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **En Progreso** |
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 05/12/2026 | 08/12/2026 | Alta | Por Hacer |
-| **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (hoy solo mocks). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
+| **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (cliente API, Riverpod y 13 pantallas del PDF conectadas; falta probar contra el backend real). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
 | **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth/*` (login, registro, recuperación), `POST /billetera/recargas`, `POST /parqueos` (por geocerca GPS sin re-escanear NFC) y `POST /parqueos/{id}/finalizar` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 09/12/2026 | 16/12/2026 | Alta | Por Hacer |
 | **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | Por Hacer |
 | **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15 m). | Hector Campoverde | Claude | 19/12/2026 | 26/12/2026 | Alta | Por Hacer |
@@ -83,6 +83,14 @@
   WCAG AAA, selector `ValueNotifier<ThemeMode>` y tres pantallas responsivas:
   Principal (Anderson, 600 dp), Conductor (Hector, 480 dp) y Controlador
   (Carlo, 840 dp). `flutter analyze` limpio y 27 pruebas en verde.
+
+- **[2026-12-03] TS-04 En Progreso — pantallas conectadas a la API:** capa
+  `SimertApi` + Riverpod, 7 pantallas nuevas (login, vincular vehículo, iniciar
+  y confirmar parqueo, fuera de zona, mis vehículos, novedad de VENCIDO) y 6
+  conectadas (inicio conductor, mi parqueo, saldo, inicio controlador,
+  resultado y búsqueda manual). `flutter analyze` limpio y 37 pruebas en verde
+  contra una API falsa. Sigue En Progreso hasta probar con el backend de
+  TS-06/TS-10 en un Android con NFC.
 
 - **[2026-12-03] TS-02 Completado — paquete documental del Sprint 1:**
   se generaron `docs/openapi.yaml` (20 rutas, sobre de errores, idempotencia),
