@@ -2,7 +2,15 @@
 
 from fastapi import FastAPI
 
-from app.api import sistema
+from app.api import (
+    auth,
+    billetera,
+    catalogo,
+    fiscalizacion,
+    parqueos,
+    sistema,
+    vehiculos,
+)
 from app.core.config import obtener_configuracion
 from app.core.errores import registrar_manejadores
 from app.core.logs import configurar_logs
@@ -20,7 +28,17 @@ def crear_app() -> FastAPI:
         openapi_url=f"{PREFIJO}/openapi.json",
     )
     registrar_manejadores(app)
-    app.include_router(sistema.router, prefix=PREFIJO)
+    for router in (
+        auth.router,
+        vehiculos.router,
+        billetera.router,
+        parqueos.router,
+        fiscalizacion.router,
+        fiscalizacion.router_evidencias,
+        catalogo.router,
+        sistema.router,
+    ):
+        app.include_router(router, prefix=PREFIJO)
     return app
 
 

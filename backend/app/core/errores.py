@@ -37,6 +37,31 @@ MENSAJES_POR_CODIGO: dict[str, str] = {
 }
 
 
+class ErrorDominio(Exception):
+    """Regla de negocio incumplida; el manejador central la traduce a HTTP."""
+
+    def __init__(
+        self, estado: int, codigo: str, mensaje: str, detalle: dict | None = None
+    ) -> None:
+        super().__init__(mensaje)
+        self.estado = estado
+        self.codigo = codigo
+        self.mensaje = mensaje
+        self.detalle = detalle or {}
+
+
+def no_encontrado(mensaje: str, detalle: dict | None = None) -> ErrorDominio:
+    return ErrorDominio(404, "NO_ENCONTRADO", mensaje, detalle)
+
+
+def sin_permiso(mensaje: str, detalle: dict | None = None) -> ErrorDominio:
+    return ErrorDominio(403, "SIN_PERMISO", mensaje, detalle)
+
+
+def validacion(mensaje: str, detalle: dict | None = None) -> ErrorDominio:
+    return ErrorDominio(422, "VALIDACION_INVALIDA", mensaje, detalle)
+
+
 def nuevo_trace_id() -> str:
     return uuid.uuid4().hex[:16]
 
@@ -47,10 +72,9 @@ def respuesta_error(
     cuerpo: dict = {
         "codigo": codigo,
         "mensaje": mensaje,
+        "detalle": detalle or {},
         "trace_id": trace_id_actual.get() or nuevo_trace_id(),
     }
-    if detalle:
-        cuerpo["detalle"] = detalle
     return JSONResponse(status_code=estado, content={"error": cuerpo})
 
 
@@ -63,6 +87,10 @@ def registrar_manejadores(app: FastAPI) -> None:
         finally:
             trace_id_actual.reset(token)
 
+    @app.exception_handler(ErrorDominio)
+    async def dominio(_: Request, exc: ErrorDominio) -> JSONResponse:
+        return respuesta_error(exc.estado, exc.codigo, exc.mensaje, exc.detalle)
+
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         codigo = CODIGOS_POR_ESTADO.get(exc.status_code, "ERROR_INTERNO")
@@ -70,12 +98,28 @@ def registrar_manejadores(app: FastAPI) -> None:
         return respuesta_error(exc.status_code, codigo, mensaje)
 
     @app.exception_handler(RequestValidationError)
-    async def validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
-        campos = [".".join(str(p) for p in e["loc"]) for e in exc.errors()]
+    async def validacion_pydantic(
+        _: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # CONVENCIONES.md §6: 400 si el cuerpo no es JSON válido; 422 si los
+        # campos no cumplen el contrato.
+        errores = exc.errors()
+        if any(e.get("type") == "json_invalid" for e in errores):
+            return respuesta_error(
+                400, "VALIDACION_INVALIDA", "El cuerpo no es un JSON válido."
+            )
+        campos = [
+            ".".join(str(p) for p in e["loc"] if p not in ("body", "query", "path"))
+            for e in errores
+        ]
+        primero = errores[0]
+        mensaje = str(primero.get("ctx", {}).get("error") or "") or (
+            "La solicitud tiene campos inválidos."
+        )
         return respuesta_error(
-            400,
+            422,
             "VALIDACION_INVALIDA",
-            "La solicitud tiene campos inválidos.",
+            mensaje,
             {"campos": campos},
         )
 

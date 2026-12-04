@@ -41,6 +41,16 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-simert}:${POSTGRES_PASSWORD:-simert}@db:5432/${POSTGRES_DB:-simert}
       NIVEL_LOG: ${NIVEL_LOG:-INFO}
+      ENTORNO: ${ENTORNO:-desarrollo}
+      JWT_SECRETO: ${JWT_SECRETO:-solo-para-desarrollo-cambiar-en-env}
+      URL_PUBLICA: ${URL_PUBLICA:-http://localhost:8000}
+      RUTA_EVIDENCIAS: /srv/evidencias
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PUERTO: ${SMTP_PUERTO:-587}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_CONTRASENA: ${SMTP_CONTRASENA:-}
+    volumes:
+      - evidencias:/srv/evidencias
     ports:
       - "${API_PUERTO:-8000}:8000"
     depends_on:
@@ -66,3 +76,4 @@ services:
 
 volumes:
   datos_db:
+  evidencias:

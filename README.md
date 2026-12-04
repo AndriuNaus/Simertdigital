@@ -4,15 +4,16 @@ Prototipo móvil del proyecto integrador de **Quinto Semestre (UIDE Loja)** para
 las tarjetas físicas del SIMERT por stickers NFC en el parabrisas, con sesiones de parqueo
 validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo bancario.
 
-> **Alcance de esta entrega:** práctica **GPE S6 — Tema claro/oscuro y diseño adaptable**,
-> implementada únicamente en `mobile_app/`. No se modificaron `backend/` ni `database/`.
+> **Estado:** la app Flutter de la práctica **GPE S6** vive en `mobile_app/`; el
+> esquema PostgreSQL + PostGIS (TS-03) en `database/` y la API REST del contrato
+> v1.2.0 (TS-06 y TS-10) en `backend/`.
 
 ## Documentación del proyecto
 
 | Documento | Contenido |
 | :--- | :--- |
 | [`docs/SRS_GA-2.1.md`](docs/SRS_GA-2.1.md) | Requisitos RF-01..06 y RNF-01..05 con criterios de aceptación, estados y trazabilidad. |
-| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1.1.0, 26 rutas (fuente única de verdad de campos y errores). |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1.2.0, 27 rutas (fuente única de verdad de campos y errores). |
 | [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS de 16 tablas, constraints, índices y datos semilla. |
 | [`docs/CONVENCIONES.md`](docs/CONVENCIONES.md) | Nombres, dinero en centavos, fechas UTC, errores, git y DoD. |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | C4, flujos críticos, despliegue y ADR. |
@@ -25,23 +26,46 @@ validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo
 Requisitos: Docker Desktop (o Docker Engine con Compose v2).
 
 ```bash
-cp .env.example .env          # ajusta POSTGRES_PASSWORD
-docker compose up --build     # db (PostGIS) + backend + worker
+cp .env.example .env          # ajusta POSTGRES_PASSWORD y JWT_SECRETO
+docker compose up --build     # db (PostGIS) + migraciones + backend + worker
 ```
 
 | Servicio | Qué hace | Cómo comprobarlo |
 | :--- | :--- | :--- |
 | `db` | PostgreSQL 16 + PostGIS 3.4, datos en el volumen `datos_db` | `psql "postgresql://simert:<clave>@localhost:5432/simert"` |
-| `backend` | API FastAPI en `http://localhost:8000/v1` | `curl http://localhost:8000/v1/health` → `{"estado":"ok",…,"base_datos":"ok"}` |
+| `migraciones` | Aplica `database/migrations/0001`–`0009` (idempotentes) y termina | `docker compose logs migraciones` |
+| `backend` | API FastAPI en `http://localhost:8000/v1` (las 27 rutas del contrato) | `curl http://localhost:8000/v1/health` → `{"estado":"ok",…,"base_datos":"ok"}` |
 | `worker` | Esqueleto de `worker_pagos`: comprueba la API cada `INTERVALO_SEGUNDOS` | `docker compose logs -f worker` |
 
-Documentación interactiva de lo implementado: `http://localhost:8000/v1/docs`.
-Las tablas aún no existen: las migraciones llegan con **TS-03**.
+Documentación interactiva: `http://localhost:8000/v1/docs`.
 
-Pruebas del backend sin Docker:
+### Usuarios de controlador, administración y servicio
+
+El registro público solo crea conductores. Los demás roles y los turnos del
+controlador se cargan con un script (ADR-0012):
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && ruff check . && pytest
+docker compose exec backend python -m app.scripts.administracion crear-usuario \
+  --rol CONTROLADOR --identificacion 1100000001 --nombres Ana --apellidos Toledo
+docker compose exec backend python -m app.scripts.administracion crear-turno \
+  --identificacion 1100000001 --zona A \
+  --inicio 2026-12-04T13:00:00Z --fin 2026-12-04T21:00:00Z
+```
+
+La contraseña se pide por consola (o en la variable `CONTRASENA`). El worker de
+pagos usa un usuario de rol `SERVICIO`.
+
+### Pruebas del backend
+
+Las pruebas de integración corren contra un PostGIS real; sin
+`DATABASE_URL_PRUEBAS` solo corren las unitarias.
+
+```bash
+docker compose up -d db
+docker compose exec db createdb -U simert simert_pruebas
+cd backend && pip install -r requirements-dev.txt
+export DATABASE_URL_PRUEBAS=postgresql+asyncpg://simert:<clave>@localhost:5432/simert_pruebas
+ruff check . && pytest
 ```
 
 ## GPE S6: Tema claro/oscuro y diseño adaptable

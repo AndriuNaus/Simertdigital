@@ -426,9 +426,10 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `0008_seeds.sql` | Zonas y tramos de Loja |
 | `0009_cuentas_y_fiscalizacion.sql` | `recuperaciones_contrasena`, `turnos_controlador`, `verificaciones`, enums `metodo_consulta` (`NFC`, `CODIGO`, `PLACA`) y `estado_fiscal` (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta` |
 
-> Como aún no existe ninguna migración (TS-03 está Por Hacer), el equipo puede
-> fusionar `0009` dentro de `0002`–`0007` al escribirlas; el resultado final
-> del esquema es el mismo.
+> En TS-03 las columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta`
+> se crearon directamente en `0004` y `0006`; `0009` solo agrega sus enums y
+> las 3 tablas. Todas las migraciones son idempotentes (`IF NOT EXISTS` y
+> bloques `DO` para tipos y restricciones) y se aplican en cada arranque.
 
 ## 8. Trazabilidad con el contrato
 
@@ -449,3 +450,4 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `GET /fiscalizacion/verificaciones` | `verificaciones`, `vehiculos`, `sesiones_parqueo`, `tramos` |
 | `GET /fiscalizacion/infracciones` | `infracciones`, `vehiculos` |
 | `POST /fiscalizacion/infracciones/{id}/evidencia` | `infracciones`, `auditoria` |
+| `GET /evidencias/{infraccion_id}` | `infracciones` |
