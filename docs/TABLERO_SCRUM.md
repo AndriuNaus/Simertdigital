@@ -2,7 +2,7 @@
 
 > Sincronizado con la Especificación de Requisitos **GA-2.1**, la **Ordenanza
 > Municipal 050-2022** y el contrato `docs/openapi.yaml`.
-> Última revisión: 03/12/2026.
+> Última revisión: 09/12/2026 (cierre del Sprint 1).
 
 ## Resumen de Carga y Sprints
 
@@ -15,7 +15,7 @@
 | ID | Sprint | Módulo | Tarea Técnica | Criterio de Aceptación (DoD) | Responsable | IA | Inicio | Fin | Prioridad | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TS-01** | Sprint 1: Arquitectura y Datos | Minería de Datos | Limpieza final y pipeline KDD (3,157 reg. 18 de Noviembre) | Notebook reproducible con 86 features codificadas y métricas EDA validadas. | Anderson Bustos | Gemini | 25/11/2026 | 28/11/2026 | Alta | **Completado** |
-| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.1.0, 26 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
+| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.2.0, 27 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
 | **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **En Progreso** |
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 03/12/2026 | 08/12/2026 | Alta | **Completado** |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (cliente API, Riverpod y 13 pantallas del PDF conectadas; falta probar contra el backend real). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
@@ -57,21 +57,24 @@
 
 ## Orden de ejecución
 
-**Sprint 1 — cerrar la base (03–09 dic)**
+**Sprint 1 — cerrar la base (03–09 dic)** · estado al 09/12
 
-1. **TS-02** (documentación) — ya entregada: `openapi.yaml`, `MODELO_DATOS.md`,
-   `CONVENCIONES.md`, `ARQUITECTURA.md` y SRS con criterios de aceptación.
-   Pendiente solo la revisión del equipo en la reunión del 04/12.
-2. **TS-05** (Carlo) — `docker compose up` con PostgreSQL+PostGIS y esqueleto
-   del backend.
-3. **TS-03** (Carlo) — migraciones y seeds sobre la base ya levantada.
-4. **TS-04** (Hector) — cerrar Riverpod y repositorios contra el contrato.
+1. **TS-02** (documentación) — Completado. Contrato en v1.2.0 (27 rutas).
+2. **TS-05** (Carlo) — En Progreso: `docker compose up` funciona y está en
+   `master`; falta crear las ramas `main`/`dev` (decisión del equipo).
+3. **TS-03** (Carlo) — Completado (migraciones `0001`–`0009` y semilla
+   provisional de los 11 tramos).
+4. **TS-04** (Hector) — En Progreso: 13 pantallas conectadas al contrato con
+   Riverpod; falta probarlas contra el backend real en un Android con NFC.
 
 **Sprint 2 — núcleo (09 dic–04 ene)**
 
-5. **TS-06** (Carlo) y **TS-07** (Hector) en paralelo, ambos contra el contrato.
-6. **TS-08** (Hector) y **TS-17** (Anderson) en paralelo.
-7. **TS-18** (Carlo) cierra la conciliación.
+5. **TS-06** y **TS-10** (Carlo) — adelantadas y Completadas el 04/12.
+6. **TS-04** (Hector) — cerrar con la app apuntando al backend de `docker compose`.
+7. **TS-07** (Hector) y **TS-17** (Anderson) en paralelo, ambos contra el contrato.
+8. **TS-08** (Hector) sobre la geocerca que ya valida `POST /parqueos`.
+9. **TS-18** (Carlo) cierra la conciliación: el worker IMAP llama a
+   `POST /billetera/acreditaciones`, que ya existe.
 
 **Sprints 3 y 4** según la tabla, respetando las dependencias.
 
@@ -142,7 +145,17 @@
   (`GET /evidencias/{id}`). **Sigue pendiente:** TS-18 (worker IMAP que llama a
   `/billetera/acreditaciones`) y conectar la app (TS-07, TS-08, TS-11).
 
+- **[2026-12-09] Corte del Sprint 1:** 5 tareas completadas (TS-01, TS-02,
+  TS-03, TS-06, TS-10), 2 en progreso (TS-04, TS-05) y 11 por hacer. El backend
+  (TS-03/TS-06/TS-10) está en la rama `feat/TS-06-api-backend` y la app
+  conectada (TS-04) en `feat/TS-04-vistas-flutter`; ambas se integran en
+  `master` junto con este tablero. La app se escribió contra el contrato v1.1.0 y el backend
+  implementa v1.2.0, que solo agrega `GET /evidencias/{id}` y las respuestas
+  409/404 de recargas e infracciones; al cerrar TS-04 hay que revisarlas.
+  **Siguiente en la ruta crítica:** TS-17 → TS-18 (conciliación por correo).
+
 - **Pendiente de evidencia:** TS-01 figura como completada según el reporte de
   Anderson, pero el notebook no está en el repositorio (`analytics_kdd/` no
   existe). Antes del cierre del Sprint 1 debe subirse o la tarea vuelve a
-  "En Progreso".
+  "En Progreso". **Al 09/12 sigue sin subirse:** el equipo debe decidir si
+  la tarea vuelve a "En Progreso".
