@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# Salida regenerable del generador sintético (TS-09, ~7.6 MB)
+analytics_kdd/dataset_sintetico.csv
