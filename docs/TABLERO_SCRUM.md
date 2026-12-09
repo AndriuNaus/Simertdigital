@@ -20,13 +20,13 @@
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 03/12/2026 | 08/12/2026 | Alta | **Completado** |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (cliente API, Riverpod y 13 pantallas del PDF conectadas; falta probar contra el backend real). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
 | **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth/*` (login, registro, recuperación), `POST /billetera/recargas`, `POST /parqueos` (por geocerca GPS sin re-escanear NFC) y `POST /parqueos/{id}/finalizar` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 04/12/2026 | 04/12/2026 | Alta | **Completado** |
-| **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | Por Hacer |
-| **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15 m). | Hector Campoverde | Claude | 19/12/2026 | 26/12/2026 | Alta | Por Hacer |
+| **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | **En Progreso** |
+| **TS-08** | Sprint 2: Core NFC y API | Móvil + PostGIS | Validación espacial GPS + Geocerca PostGIS (`ST_Contains`) | Bloqueo de inicio de sesión si el vehículo está fuera de tramo autorizado (margen 15 m). | Hector Campoverde | Claude | 19/12/2026 | 26/12/2026 | Alta | **En Progreso** |
 | **TS-17** | Sprint 2: Core NFC y API | Minería / Backend IA | Pipeline IA para extracción y parseo de notificaciones bancarias por correo | Extractor con LLM/Pydantic procesando correos bancarios oficiales: extrae monto, fecha, referencia y código de orden con precisión >= 98%. | Anderson Bustos | Gemini | 19/12/2026 | 27/12/2026 | Alta | Por Hacer |
 | **TS-18** | Sprint 2: Core NFC y API | Redes / Backend API | Servicio de conciliación y acreditación automática con filtro anti-fraude | Worker IMAP/Gmail API que valida remitente oficial, verifica unicidad de comprobante en BD y acredita saldo ACID (`0%` doble acreditación). | Carlo Carrión | Codex | 28/12/2026 | 04/01/2027 | Alta | Por Hacer |
 | **TS-09** | Sprint 3: Simulación e Integración | Minería de Datos | Generador de datos sintéticos calibrado (flujo vehicular SIMERT) | Dataset sintético de 50,000 eventos horarios calibrado con distribuciones reales de Loja. | Anderson Bustos | Gemini | 05/01/2027 | 11/01/2027 | Media | Por Hacer |
 | **TS-10** | Sprint 3: Simulación e Integración | Redes / Backend API | Endpoint de fiscalización en tiempo real para agente controlador | Respuesta < 500ms con estado (`Activo`, `En Gracia`, `Vencido`, `Sin Sesión`) y alerta de infracción; búsqueda por NFC, código impreso o placa; registro en `verificaciones`, `GET /fiscalizacion/resumen`, `/verificaciones`, `/infracciones` y foto de evidencia. | Carlo Carrión | Codex | 04/12/2026 | 04/12/2026 | Alta | **Completado** |
-| **TS-11** | Sprint 3: Simulación e Integración | Móvil (Flutter) | Flujo completo Controlador: escaneo rápido, alerta sonora y respaldo manual | Verificación fluida de 10 vehículos consecutivos + búsqueda manual por placa/código. | Hector Campoverde | Claude | 12/01/2027 | 20/01/2027 | Alta | Por Hacer |
+| **TS-11** | Sprint 3: Simulación e Integración | Móvil (Flutter) | Flujo completo Controlador: escaneo rápido, alerta sonora y respaldo manual | Verificación fluida de 10 vehículos consecutivos + búsqueda manual por placa/código. | Hector Campoverde | Claude | 12/01/2027 | 20/01/2027 | Alta | **En Progreso** |
 | **TS-12** | Sprint 3: Simulación e Integración | Minería de Datos | Modelos predictivos de ocupación (Random Forest / XGBoost) y métricas | Modelo entrenado con F1-Score >= 0.82 exportado para consumo del dashboard. | Anderson Bustos | Gemini | 13/01/2027 | 21/01/2027 | Media | Por Hacer |
 | **TS-13** | Sprint 4: Analítica, QA y Defensa | Minería / Frontend | Dashboard analítico de ocupación por tramo y franja horaria | Visualización interactiva (Streamlit/Web) con mapas de calor de la calle 18 de Noviembre. | Anderson Bustos | Gemini | 22/01/2027 | 30/01/2027 | Media | Por Hacer |
 | **TS-14** | Sprint 4: Analítica, QA y Defensa | QA / Backend | Pruebas automatizadas de concurrencia, doble acreditación bancaria y pérdida GPS | Suite `pytest`/`k6` pasando 50 peticiones concurrentes: 0% doble débito, 0% doble acreditación bancaria y rechazo de correos falsos. | Carlo Carrión | Codex | 22/01/2027 | 30/01/2027 | Alta | Por Hacer |
@@ -71,10 +71,18 @@
 
 5. **TS-06** y **TS-10** (Carlo) — adelantadas y Completadas el 04/12.
 6. **TS-04** (Hector) — cerrar con la app apuntando al backend de `docker compose`.
-7. **TS-07** (Hector) y **TS-17** (Anderson) en paralelo, ambos contra el contrato.
-8. **TS-08** (Hector) sobre la geocerca que ya valida `POST /parqueos`.
+7. **TS-07** (Hector) — En Progreso: `servicios/lector_nfc.dart` lee UID y
+   `codigo_impreso` del NDEF y la vinculación está cubierta por pruebas; falta
+   la lectura real con un sticker físico (TS-15). **TS-17** (Anderson) arranca
+   con el extractor sobre correos de ejemplo (`.eml`), sin buzón real.
+8. **TS-08** (Hector) — En Progreso: `POST /parqueos` valida la geocerca con
+   `ST_DWithin(...,15)` y la app bloquea el inicio fuera de zona o con
+   `precision_m` > 15 m; falta la prueba en calle (TS-15).
 9. **TS-18** (Carlo) cierra la conciliación: el worker IMAP llama a
-   `POST /billetera/acreditaciones`, que ya existe.
+   `POST /billetera/acreditaciones`, que ya existe. **Aplazada** por decisión
+   del 09/12/2026: mientras tanto el saldo se carga con
+   `python -m app.scripts.administracion recargar-saldo` y la única vía real
+   sigue siendo el buzón de recaudación (no se pedirá API al banco).
 
 **Sprints 3 y 4** según la tabla, respetando las dependencias.
 

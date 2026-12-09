@@ -167,6 +167,9 @@ de recaudación, valida el remitente contra una lista blanca y extrae los datos
 con salida estructurada validada por Pydantic.
 **Consecuencias:** no se depende de APIs bancarias; el riesgo se mitiga con
 lista blanca de remitentes, `UNIQUE(numero_comprobante)` y auditoría.
+**Alternativa descartada:** pedir una API de verificación a Banco de Loja; exige
+un convenio comercial y del Municipio (la cuenta no es del equipo), inviable en
+el semestre. Ver `CONTEXTO_PROYECTO.md`, 09/12/2026.
 
 ### ADR-0007 — NFC único y no reasignable
 
