@@ -16,7 +16,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TS-01** | Sprint 1: Arquitectura y Datos | Minería de Datos | Limpieza final y pipeline KDD (3,157 reg. 18 de Noviembre) | Notebook `analytics_kdd/proyecto_kdd_simert.ipynb` reproducible y `dataset_preprocesado_ml.csv` con 86 features codificadas (3,157 × 86) y métricas EDA validadas. | Anderson Bustos | Gemini | 25/11/2026 | 28/11/2026 | Alta | **Completado** |
 | **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.2.0, 27 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
-| **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **En Progreso** |
+| **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`); se trabaja sobre `master` con ramas `feat/TS-XX` que se integran por fast-forward. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **Completado** |
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 03/12/2026 | 08/12/2026 | Alta | **Completado** |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (cliente API, Riverpod y 13 pantallas del PDF conectadas; falta probar contra el backend real). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
 | **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth/*` (login, registro, recuperación), `POST /billetera/recargas`, `POST /parqueos` (por geocerca GPS sin re-escanear NFC) y `POST /parqueos/{id}/finalizar` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 04/12/2026 | 04/12/2026 | Alta | **Completado** |
@@ -60,8 +60,10 @@
 **Sprint 1 — cerrar la base (03–09 dic)** · estado al 09/12
 
 1. **TS-02** (documentación) — Completado. Contrato en v1.2.0 (27 rutas).
-2. **TS-05** (Carlo) — En Progreso: `docker compose up` funciona y está en
-   `master`; falta crear las ramas `main`/`dev` (decisión del equipo).
+2. **TS-05** (Carlo) — Completado: `docker compose up` funciona y está en
+   `master`. Decisión del equipo (09/12/2026): se trabaja **solo sobre
+   `master`**, sin ramas `main`/`dev`; las tareas usan ramas `feat/TS-XX` y se
+   integran por fast-forward.
 3. **TS-03** (Carlo) — Completado (migraciones `0001`–`0009` y semilla
    provisional de los 11 tramos).
 4. **TS-04** (Hector) — En Progreso: 13 pantallas conectadas al contrato con
