@@ -68,7 +68,43 @@ export DATABASE_URL_PRUEBAS=postgresql+asyncpg://simert:<clave>@localhost:5432/s
 ruff check . && pytest
 ```
 
+## TS-04: pantallas conectadas al contrato v1.1.0
+
+Desde TS-04 la app ya no usa datos de demostración: cada pantalla consume la API
+de `docs/openapi.yaml` mediante `SimertApi` (Dio) y proveedores de Riverpod. Las
+pantallas del PDF "SIMERT Digital – Pantallas de la app" son solo referencia
+visual; donde contradicen `AGENTS.md` mandan los documentos.
+
+| # PDF | Pantalla | Archivo (`mobile_app/lib/pantallas/`) | Endpoints |
+| :-- | :-- | :-- | :-- |
+| 1 | Login conductor / controlador | `auth/pantalla_login.dart` (+ registro y recuperación) | `POST /auth/login`, `/auth/registro`, `/auth/recuperacion[/confirmar]`, `/auth/refresh` |
+| 2 | Vincular vehículo (3 pasos) | `conductor/pantalla_vincular_vehiculo.dart` | `POST /vehiculos`, `POST /vehiculos/{id}/nfc` |
+| 3 | Inicio del conductor | `conductor/pantalla_inicio_conductor.dart` | `GET /billetera`, `/vehiculos`, `/parqueos/activo`, `/zonas` |
+| 4 | Iniciar parqueo | `conductor/pantalla_iniciar_parqueo.dart` | GPS + `GET /zonas/{codigo}/tramos` (sin reescanear NFC) |
+| 5 | Confirmar parqueo | `conductor/pantalla_confirmar_parqueo.dart` | `POST /parqueos` con `Idempotency-Key` (reserva el máximo; sin elegir duración) |
+| 6 | Mi parqueo | `conductor/pantalla_mi_parqueo.dart` | `GET /parqueos/activo`, `POST /parqueos/{id}/finalizar` (sin "extender tiempo") |
+| 7 | Fuera de zona / rechazo | `conductor/pantalla_parqueo_rechazado.dart` | Códigos `FUERA_DE_GEOCERCA`, `GPS_IMPRECISO`, `SALDO_INSUFICIENTE`, `VEHICULO_SIN_NFC`, `SESION_ACTIVA_EXISTENTE` |
+| 8 | Saldo, recarga e historial | `conductor/pantalla_saldo.dart` | `POST /billetera/recargas` (código `SIM-XXXX` del servidor), `GET /billetera/recargas/{id}`, `/billetera/movimientos` |
+| 9 | Mis vehículos | `conductor/pantalla_mis_vehiculos.dart` | `GET /vehiculos` (revocar es solo de administración) |
+| 10 | Inicio del controlador | `controlador/pantalla_inicio_controlador.dart` | NFC + `GET /fiscalizacion/consulta?nfc_uid=`, `/fiscalizacion/resumen`, `/fiscalizacion/verificaciones` |
+| 11–12 | Resultado ACTIVO / VENCIDO + novedad | `controlador/pantalla_resultado_verificacion.dart` | `POST /fiscalizacion/infracciones`, `POST /fiscalizacion/infracciones/{id}/evidencia` |
+| 13 | Búsqueda manual / sin conexión | `controlador/pantalla_busqueda_manual.dart` | `GET /fiscalizacion/consulta?codigo_impreso=` o `?placa=` |
+
+La URL de la API se configura al compilar (por defecto el backend de
+`docker compose`; el emulador Android usa `10.0.2.2`):
+
+```bash
+flutter run --dart-define=SIMERT_API_URL=http://192.168.1.20:8000/v1
+```
+
 ## GPE S6: Tema claro/oscuro y diseño adaptable
+
+> **Nota (TS-04):** las pantallas prototipo de esta práctica (`pantalla_principal.dart`,
+> `pantalla_conductor.dart`, `pantalla_controlador.dart` y `pantalla_inicio.dart`, con
+> datos de demostración) se reemplazaron por las pantallas conectadas a la API de la
+> sección anterior. Quedan en el historial de git (commit `5027a98`). La navegación
+> adaptable de 600 dp vive ahora en `lib/widgets/navegacion_adaptable.dart` y el tema
+> no cambió.
 
 ### 1. Asignación de pantallas por integrante
 
@@ -157,16 +193,18 @@ cd mobile_app
 flutter pub get
 flutter run                 # Android 10+; también sirve: flutter run -d chrome
 flutter analyze             # debe terminar con "No issues found!"
-flutter test                # 27 pruebas: contraste, navegación, rotación y overflow
+flutter test                # 37 pruebas: contraste, cliente API, flujos y overflow
 ```
 
 Pruebas incluidas:
 
 - `test/tema_contraste_test.dart`: AA de texto y badges, e impresión de razones para esta tabla.
-- `test/pantallas_test.dart`: barra vs riel, persistencia de pestañas con `GlobalKey`,
-  selector Sistema/Claro/Oscuro, `Column`→`Row` en 480 dp, maestro-detalle y selección
-  conservada al girar, búsqueda por placa/NFC, hoja modal de detalle y ausencia de
-  overflow con `textScaler 2.0` en horizontal, compacto y tablet (claro y oscuro).
+- `test/cliente_api_test.dart`: modelos espejo del contrato, `Bearer` y renovación ante
+  401, `Idempotency-Key`, sobre de errores, multipart de evidencia y lectura NDEF.
+- `test/flujo_conductor_test.dart` y `test/flujo_controlador_test.dart`: los flujos de
+  cada pantalla contra una API falsa (`test/apoyo/`), barra vs riel y ausencia de
+  overflow con `textScaler 2.0`.
+- `test/formato_test.dart`: centavos, placas, códigos impresos y hora de Loja.
 
 ### 6. Robustez aplicada
 

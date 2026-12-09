@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- API REST del SIMERT (docs/openapi.yaml). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- RF-01 (vincular sticker) y RF-04 (fiscalizar): lectura NFC. -->
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+    <!-- RF-02: posición GPS para validar la geocerca (margen de 15 m). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="SIMERT Digital"
         android:name="${applicationName}"
