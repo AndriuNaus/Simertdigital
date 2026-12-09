@@ -1,0 +1,302 @@
+{
+  "type": "FeatureCollection",
+  "name": "tramos_18_de_noviembre",
+  "fuente": "Ejes tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL), consulta del 2026-12-09. capacidad_cajones es una ESTIMACIÓN (una acera, 70 % útil, 6 m por cajón) hasta reemplazarla con el conteo del dataset KDD (TS-01).",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 1,
+        "nombre": "Tramo 01 — 18 de Noviembre (Imbabura a Cristobal Colón)",
+        "desde_calle": "Imbabura",
+        "hasta_calle": "Cristobal Colón",
+        "zona": "A",
+        "capacidad_cajones": 12,
+        "longitud_m": 110.91
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2042771,
+            -3.9943933
+          ],
+          [
+            -79.2041739,
+            -3.9953854
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 2,
+        "nombre": "Tramo 02 — 18 de Noviembre (Cristobal Colón a José Antonio Eguigüren)",
+        "desde_calle": "Cristobal Colón",
+        "hasta_calle": "José Antonio Eguigüren",
+        "zona": "A",
+        "capacidad_cajones": 13,
+        "longitud_m": 114.05
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2041739,
+            -3.9953854
+          ],
+          [
+            -79.2040969,
+            -3.9964082
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 3,
+        "nombre": "Tramo 03 — 18 de Noviembre (José Antonio Eguigüren a 10 de Agosto)",
+        "desde_calle": "José Antonio Eguigüren",
+        "hasta_calle": "10 de Agosto",
+        "zona": "A",
+        "capacidad_cajones": 11,
+        "longitud_m": 101.02
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2040969,
+            -3.9964082
+          ],
+          [
+            -79.2040397,
+            -3.9973149
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 4,
+        "nombre": "Tramo 04 — 18 de Noviembre (10 de Agosto a Vicente Rocafuerte)",
+        "desde_calle": "10 de Agosto",
+        "hasta_calle": "Vicente Rocafuerte",
+        "zona": "A",
+        "capacidad_cajones": 13,
+        "longitud_m": 113.72
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2040397,
+            -3.9973149
+          ],
+          [
+            -79.2039598,
+            -3.9983345
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 5,
+        "nombre": "Tramo 05 — 18 de Noviembre (Vicente Rocafuerte a Miguel Riofrío)",
+        "desde_calle": "Vicente Rocafuerte",
+        "hasta_calle": "Miguel Riofrío",
+        "zona": "A",
+        "capacidad_cajones": 13,
+        "longitud_m": 119.66
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2039598,
+            -3.9983345
+          ],
+          [
+            -79.203872,
+            -3.9994071
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 6,
+        "nombre": "Tramo 06 — 18 de Noviembre (Miguel Riofrío a Azuay)",
+        "desde_calle": "Miguel Riofrío",
+        "hasta_calle": "Azuay",
+        "zona": "A",
+        "capacidad_cajones": 12,
+        "longitud_m": 110.61
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.203872,
+            -3.9994071
+          ],
+          [
+            -79.2037808,
+            -4.0003977
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 7,
+        "nombre": "Tramo 07 — 18 de Noviembre (Azuay a Alonso de Mercadillo)",
+        "desde_calle": "Azuay",
+        "hasta_calle": "Alonso de Mercadillo",
+        "zona": "A",
+        "capacidad_cajones": 13,
+        "longitud_m": 115.97
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2037808,
+            -4.0003977
+          ],
+          [
+            -79.2037053,
+            -4.0014379
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 8,
+        "nombre": "Tramo 08 — 18 de Noviembre (Alonso de Mercadillo a Lourdes)",
+        "desde_calle": "Alonso de Mercadillo",
+        "hasta_calle": "Lourdes",
+        "zona": "A",
+        "capacidad_cajones": 14,
+        "longitud_m": 121.38
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2037053,
+            -4.0014379
+          ],
+          [
+            -79.2036443,
+            -4.0025278
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 9,
+        "nombre": "Tramo 09 — 18 de Noviembre (Lourdes a Catacocha)",
+        "desde_calle": "Lourdes",
+        "hasta_calle": "Catacocha",
+        "zona": "A",
+        "capacidad_cajones": 15,
+        "longitud_m": 136.92
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2036443,
+            -4.0025278
+          ],
+          [
+            -79.2035225,
+            -4.0037531
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 10,
+        "nombre": "Tramo 10 — 18 de Noviembre (Catacocha a Cariamanga)",
+        "desde_calle": "Catacocha",
+        "hasta_calle": "Cariamanga",
+        "zona": "A",
+        "capacidad_cajones": 11,
+        "longitud_m": 101.06
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2035225,
+            -4.0037531
+          ],
+          [
+            -79.2035173,
+            -4.0038169
+          ],
+          [
+            -79.2034842,
+            -4.0043724
+          ],
+          [
+            -79.2034671,
+            -4.0046603
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "numero": 11,
+        "nombre": "Tramo 11 — 18 de Noviembre (Cariamanga a Celica)",
+        "desde_calle": "Cariamanga",
+        "hasta_calle": "Celica",
+        "zona": "A",
+        "capacidad_cajones": 16,
+        "longitud_m": 145.55
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -79.2034671,
+            -4.0046603
+          ],
+          [
+            -79.2034213,
+            -4.0052499
+          ],
+          [
+            -79.2034083,
+            -4.0054165
+          ],
+          [
+            -79.2033865,
+            -4.0056534
+          ],
+          [
+            -79.2033521,
+            -4.0059641
+          ]
+        ]
+      }
+    }
+  ]
+}

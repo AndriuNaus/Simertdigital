@@ -1,0 +1,3 @@
+# Scripts de shell y SQL siempre con LF: con CRLF (Windows) bash y el contenedor fallan.
+*.sh  text eol=lf
+*.sql text eol=lf

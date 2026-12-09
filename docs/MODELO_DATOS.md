@@ -1,7 +1,7 @@
 # Modelo de Datos — SIMERT Digital con NFC
 
 > Fuente de verdad del esquema PostgreSQL 16 + PostGIS 3.4.
-> Las migraciones reales viven en `database/migrations/` (tarea **TS-03**).
+> Las migraciones reales viven en `database/migrations/` (tarea **TS-03**, completada el 09/12/2026).
 > El contrato JSON que consume este modelo es `docs/openapi.yaml`.
 
 ## 1. Convenciones del esquema
@@ -408,9 +408,12 @@ FOR UPDATE;  -- dentro de la transacción de inicio
 | A — Centro Histórico (incluye 18 de Noviembre) | 50 ¢ | 30 min / 25 ¢ | 120 min | 15 min | 100 ¢ |
 | B — Perímetro regulado | 25 ¢ | 60 min / 25 ¢ | 180 min | 15 min | 75 ¢ |
 
-Tramos: los 11 tramos de la calle 18 de Noviembre entre Ramón Pinto y Juan José
-Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
-(3,157 registros). El GeoJSON semilla se guarda en `database/seeds/tramos.geojson`.
+Tramos: las 11 cuadras de la calle 18 de Noviembre entre Imbabura y Celica,
+todas de Zona A. Los ejes vienen de OpenStreetMap (ODbL) y el GeoJSON está en
+`database/seeds/tramos.geojson`. `capacidad_cajones` es **provisional**
+(estimada por longitud) hasta cargar el conteo del dataset KDD (3,157
+registros). Nota: Ramón Pinto y Juan José Peña, citadas antes como extremos,
+corren paralelas a la 18 de Noviembre; los límites se confirman en TS-15.
 
 ## 7. Orden de migraciones
 
@@ -426,9 +429,25 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `0008_seeds.sql` | Zonas y tramos de Loja |
 | `0009_cuentas_y_fiscalizacion.sql` | `recuperaciones_contrasena`, `turnos_controlador`, `verificaciones`, enums `metodo_consulta` (`NFC`, `CODIGO`, `PLACA`) y `estado_fiscal` (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta` |
 
-> Como aún no existe ninguna migración (TS-03 está Por Hacer), el equipo puede
-> fusionar `0009` dentro de `0002`–`0007` al escribirlas; el resultado final
-> del esquema es el mismo.
+> En la implementación, `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta`
+> se crearon directamente en `0004` y `0006`; `0009` contiene el resto.
+
+### 7.1 Restricciones añadidas al implementar (TS-03)
+
+Refuerzan reglas que ya estaban en el SRS; no cambian el contrato JSON.
+
+| Objeto | Regla |
+| :--- | :--- |
+| `ck_orden_pagada`, `ck_orden_expira` | `pagada_en` existe solo si la orden está `PAGADA`; `expira_en > creada_en`. |
+| `ux_comprobante_aplicado_por_orden` | Una orden se paga con un único comprobante `APLICADO`. |
+| `ck_sesion_liquidacion`, `ck_sesion_cuadre` | Una sesión no `ACTIVA` tiene `fin_en` y `monto_cobrado_centavos`; `cobrado + reembolso = reservado`. |
+| `latitud`, `longitud` | `NOT NULL` con rango válido: toda sesión nace de una posición GPS. |
+| `tramos.nombre` | `UNIQUE`. `longitud_m` se calcula si no se envía. |
+| `trg_solo_insercion` | `movimientos_billetera`, `verificaciones` y `auditoria` rechazan `UPDATE`/`DELETE`. |
+| `turnos_rol_controlador` | Solo un usuario con rol `CONTROLADOR` puede tener turnos. |
+| `liquidar_sesion(sesion, fin)` | Implementa la fórmula de §5. |
+| `estado_fiscal(sesion, ahora)` | Devuelve el enum `estado_fiscal` y usa `zonas.gracia_minutos` en vez de 15 fijo. |
+| `idx_tramos_zona`, `idx_sesiones_tramo` | Índices para `GET /zonas/{codigo}/tramos` y la ocupación por tramo (RF-06). |
 
 ## 8. Trazabilidad con el contrato
 

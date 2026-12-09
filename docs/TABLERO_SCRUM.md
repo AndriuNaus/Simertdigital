@@ -2,11 +2,11 @@
 
 > Sincronizado con la Especificación de Requisitos **GA-2.1**, la **Ordenanza
 > Municipal 050-2022** y el contrato `docs/openapi.yaml`.
-> Última revisión: 03/12/2026.
+> Última revisión: 09/12/2026.
 
 ## Resumen de Carga y Sprints
 
-- **Total de tareas:** 18 (Completadas: 2 | En Progreso: 2 | Por Hacer: 14)
+- **Total de tareas:** 18 (Completadas: 3 | En Progreso: 2 | Por Hacer: 13)
 - **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (5) · Equipo Completo (1)
 - **Ruta crítica:** `TS-02 → TS-05 → TS-03 → TS-06 → TS-17 → TS-18 → TS-14`
 
@@ -17,7 +17,7 @@
 | **TS-01** | Sprint 1: Arquitectura y Datos | Minería de Datos | Limpieza final y pipeline KDD (3,157 reg. 18 de Noviembre) | Notebook reproducible con 86 features codificadas y métricas EDA validadas. | Anderson Bustos | Gemini | 25/11/2026 | 28/11/2026 | Alta | **Completado** |
 | **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.1.0, 26 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
 | **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`), ramas `main`/`dev`/`feat/TS-XX`. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **En Progreso** |
-| **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 05/12/2026 | 08/12/2026 | Alta | Por Hacer |
+| **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 05/12/2026 | 09/12/2026 | Alta | **Completado** |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (hoy solo mocks). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
 | **TS-06** | Sprint 2: Core NFC y API | Redes / Backend API | API REST de autenticación JWT, billetera, débito atómico e inicio por GPS | Endpoints `/auth/*` (login, registro, recuperación), `POST /billetera/recargas`, `POST /parqueos` (por geocerca GPS sin re-escanear NFC) y `POST /parqueos/{id}/finalizar` con idempotencia, según `docs/openapi.yaml`. | Carlo Carrión | Codex | 09/12/2026 | 16/12/2026 | Alta | Por Hacer |
 | **TS-07** | Sprint 2: Core NFC y API | Móvil (Flutter) | Módulo nativo NFC para vinculación inicial única y lectura fiscalizadora | Registro único no reasignable del tag NFC vinculado a la placa en < 2s (sin volver a escanear al parquear) y lectura NDEF para controlador. | Hector Campoverde | Claude | 09/12/2026 | 18/12/2026 | Alta | Por Hacer |
@@ -114,3 +114,18 @@
   Anderson, pero el notebook no está en el repositorio (`analytics_kdd/` no
   existe). Antes del cierre del Sprint 1 debe subirse o la tarea vuelve a
   "En Progreso".
+
+- **[2026-12-09] TS-03 Completado — esquema PostgreSQL + PostGIS:**
+  `database/migrations/0001`–`0009` (16 tablas, 11 enums, índices GIST, únicos
+  parciales de NFC activo por vehículo/UID/código impreso, sesión activa por
+  vehículo y orden pendiente por usuario, `UNIQUE(numero_comprobante)` y
+  `UNIQUE(mensaje_id)`, exclusión de turnos cruzados y tablas append-only con
+  trigger). Funciones `liquidar_sesion`, `estado_fiscal` y `sugerir_infraccion`
+  listas para TS-06/TS-10. Semillas: zonas A/B y 11 tramos de la 18 de
+  Noviembre (Imbabura a Celica) con ejes de OpenStreetMap y geocerca de 15 m
+  generada por trigger. `docker compose up` aplica todo al crear el volumen;
+  `database/pruebas/verificar_esquema.sql` pasa 37 comprobaciones.
+  **Pendiente:** `capacidad_cajones` es estimada por longitud: reemplazarla con
+  el conteo del dataset KDD (TS-01) y confirmar los límites del tramo (los
+  documentos decían "entre Ramón Pinto y Juan José Peña", pero son calles
+  paralelas a la 18 de Noviembre).

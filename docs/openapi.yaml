@@ -1753,7 +1753,7 @@ components:
           enum: [A, B]
         nombre:
           type: string
-          example: 'Tramo 04 — 18 de Noviembre (Ramón Pinto a Sucre)'
+          example: 'Tramo 04 — 18 de Noviembre (10 de Agosto a Vicente Rocafuerte)'
         desde_calle:
           type: string
           nullable: true

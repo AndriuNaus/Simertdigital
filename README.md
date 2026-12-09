@@ -36,7 +36,14 @@ docker compose up --build     # db (PostGIS) + backend + worker
 | `worker` | Esqueleto de `worker_pagos`: comprueba la API cada `INTERVALO_SEGUNDOS` | `docker compose logs -f worker` |
 
 Documentación interactiva de lo implementado: `http://localhost:8000/v1/docs`.
-Las tablas aún no existen: las migraciones llegan con **TS-03**.
+
+Al crear el volumen, `db` aplica las migraciones de **TS-03** (`database/`): 16 tablas,
+zonas A/B y los 11 tramos de la 18 de Noviembre. Si ya tenías el volumen de antes,
+recréalo con `docker compose down -v`. Para verificar el esquema:
+
+```bash
+docker compose exec -T db psql -U simert -d simert -v ON_ERROR_STOP=1 < database/pruebas/verificar_esquema.sql
+```
 
 Pruebas del backend sin Docker:
 
