@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
+import '../../l10n/app_localizations.dart';
 import '../../modelos/estado_simert.dart';
 import '../../modelos/fiscalizacion.dart';
 import '../../modelos/parqueo.dart';
@@ -25,6 +26,7 @@ class PantallaResultadoVerificacion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
     final ({Color fondo, Color texto}) par = colores.coloresPara(
       consulta.estadoFiscal,
@@ -35,7 +37,7 @@ class PantallaResultadoVerificacion extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Resultado de verificación'),
+        title: Text(l.verificacionTitulo),
         backgroundColor: par.fondo,
         foregroundColor: par.texto,
       ),
@@ -55,7 +57,7 @@ class PantallaResultadoVerificacion extends StatelessWidget {
                 key: const Key('boton-verificar-siguiente'),
                 onPressed: () => Navigator.of(context).pop(true),
                 icon: const Icon(Icons.nfc),
-                label: const Text('Verificar siguiente vehículo'),
+                label: Text(l.verificacionSiguiente),
               ),
           ],
         ),
@@ -78,15 +80,20 @@ class _Cabecera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final SesionParqueo? sesion = consulta.sesion;
     final String detalle = switch (consulta.estadoFiscal) {
-      EstadoSimert.activo when sesion != null =>
-        'Quedan ${sesion.minutosRestantes} min · vence ${formatoHora(sesion.venceEn)}',
-      EstadoSimert.enGracia when sesion != null =>
-        'Venció a las ${formatoHora(sesion.venceEn)} · dentro de los 15 min de gracia',
-      EstadoSimert.vencido when sesion != null =>
-        'Venció hace ${formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn))}'
-            ' · a las ${formatoHora(sesion.venceEn)}',
+      EstadoSimert.activo when sesion != null => l.verificacionQuedan(
+        sesion.minutosRestantes,
+        formatoHora(sesion.venceEn),
+      ),
+      EstadoSimert.enGracia when sesion != null => l.verificacionEnGracia(
+        formatoHora(sesion.venceEn),
+      ),
+      EstadoSimert.vencido when sesion != null => l.verificacionVencido(
+        formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn)),
+        formatoHora(sesion.venceEn),
+      ),
       _ => consulta.estadoFiscal.descripcion,
     };
     return Card(
@@ -135,11 +142,12 @@ class _TarjetaVehiculo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final SesionParqueo? sesion = consulta.sesion;
     final String metodo = switch (consulta.consultadoPor) {
-      MetodoConsulta.nfc => 'Sticker leído por NFC',
-      MetodoConsulta.codigo => 'Búsqueda por código impreso',
-      MetodoConsulta.placa => 'Búsqueda por placa',
+      MetodoConsulta.nfc => l.verificacionMetodoNfc,
+      MetodoConsulta.codigo => l.verificacionMetodoCodigo,
+      MetodoConsulta.placa => l.verificacionMetodoPlaca,
     };
     return Card(
       child: Padding(
@@ -174,13 +182,13 @@ class _TarjetaVehiculo extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: DatoDetalle(
-                    etiqueta: 'Vehículo',
+                    etiqueta: l.verificacionVehiculo,
                     valor: consulta.vehiculo.descripcion,
                   ),
                 ),
                 Expanded(
                   child: DatoDetalle(
-                    etiqueta: 'Zona',
+                    etiqueta: l.verificacionZona,
                     valor: sesion == null ? '—' : sesion.zonaCodigo,
                   ),
                 ),
@@ -192,13 +200,13 @@ class _TarjetaVehiculo extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: DatoDetalle(
-                      etiqueta: 'Inicio',
+                      etiqueta: l.verificacionInicio,
                       valor: formatoHora(sesion.inicioEn),
                     ),
                   ),
                   Expanded(
                     child: DatoDetalle(
-                      etiqueta: 'Tiempo reservado',
+                      etiqueta: l.verificacionTiempoReservado,
                       valor: formatoDuracion(
                         Duration(minutes: sesion.maximoMinutos),
                       ),
@@ -268,7 +276,10 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
       }
     } on Object {
       if (mounted) {
-        mostrarMensaje(context, 'No se pudo abrir la cámara.');
+        mostrarMensaje(
+          context,
+          AppLocalizations.of(context).verificacionSinCamara,
+        );
       }
     }
   }
@@ -303,7 +314,9 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
       if (mounted) {
         mostrarMensaje(
           context,
-          'Novedad registrada: ${formatoMoneda(infraccion.montoCentavos)}.',
+          AppLocalizations.of(context).verificacionNovedadRegistradaMensaje(
+            formatoMoneda(infraccion.montoCentavos),
+          ),
         );
       }
     } on ErrorApi catch (error) {
@@ -318,6 +331,7 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final ColorScheme esquema = tema.colorScheme;
     final InfraccionSugerida? sugerida = widget.consulta.infraccionSugerida;
     final Infraccion? registrada = _registrada;
@@ -333,10 +347,14 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'Sanción sugerida: ${formatoMoneda(sugerida.montoCentavos)}'
-                '${sugerida.cepo ? ' + cepo' : ''}'
-                '${sugerida.grua ? ' + grúa' : ''}'
-                ' · ${sugerida.minutosExcedidos} min excedidos',
+                l.verificacionSancionSugerida(
+                  formatoMoneda(sugerida.montoCentavos),
+                  <String>[
+                    if (sugerida.cepo) l.verificacionCepo,
+                    if (sugerida.grua) l.verificacionGrua,
+                  ].map((medida) => ' + $medida').join(),
+                  sugerida.minutosExcedidos,
+                ),
                 key: const Key('sancion-sugerida'),
                 style: tema.textTheme.titleSmall?.copyWith(
                   color: esquema.onErrorContainer,
@@ -352,9 +370,7 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             controller: _observacion,
             maxLength: 300,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Observación (opcional)',
-            ),
+            decoration: InputDecoration(labelText: l.verificacionObservacion),
           ),
           const SizedBox(height: 8),
         ] else
@@ -362,14 +378,16 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             child: ListTile(
               leading: Icon(Icons.check_circle, color: esquema.primary),
               title: Text(
-                'Novedad registrada · ${formatoMoneda(registrada.montoCentavos)}',
+                l.verificacionNovedadRegistrada(
+                  formatoMoneda(registrada.montoCentavos),
+                ),
               ),
               subtitle: Text(
                 registrada.evidenciaUrl != null
-                    ? 'Con foto de evidencia'
+                    ? l.verificacionConFoto
                     : fotoPendiente
-                    ? 'Falta subir la foto'
-                    : 'Sin foto de evidencia',
+                    ? l.verificacionFaltaFoto
+                    : l.verificacionSinFoto,
               ),
             ),
           ),
@@ -381,8 +399,8 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             ),
             label: Text(
               _foto == null
-                  ? 'Adjuntar foto de evidencia'
-                  : 'Foto lista · ${_foto!.nombreArchivo}',
+                  ? l.verificacionAdjuntarFoto
+                  : l.verificacionFotoLista(_foto!.nombreArchivo),
             ),
           ),
         if (_error != null) ...<Widget>[
@@ -399,19 +417,23 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             ),
             onPressed: _enviando ? null : _registrar,
             icon: const Icon(Icons.assignment_late_outlined),
-            label: Text(fotoPendiente ? 'Subir foto' : 'Registrar novedad'),
+            label: Text(
+              fotoPendiente
+                  ? l.verificacionSubirFoto
+                  : l.verificacionRegistrarNovedad,
+            ),
           )
         else
           FilledButton.icon(
             key: const Key('boton-verificar-siguiente'),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.nfc),
-            label: const Text('Verificar siguiente vehículo'),
+            label: Text(l.verificacionSiguiente),
           ),
         if (registrada == null)
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Omitir y verificar siguiente'),
+            child: Text(l.verificacionOmitir),
           ),
       ],
     );
