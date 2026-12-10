@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
+import '../../l10n/app_localizations.dart';
 import '../../modelos/billetera.dart';
 import '../../modelos/json.dart';
 import '../../util/formato.dart';
@@ -43,7 +44,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
   Future<void> _generarOrden() async {
     final int? monto = _montoCentavos;
     if (monto == null) {
-      mostrarMensaje(context, 'Elige un monto entre \$1.00 y \$500.00.');
+      mostrarMensaje(context, AppLocalizations.of(context).saldoMontoInvalido);
       return;
     }
     setState(() => _generando = true);
@@ -92,8 +93,10 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
           ref.invalidate(billeteraProvider);
           mostrarMensaje(
             context,
-            'Recarga ${nueva.codigo} acreditada: '
-            '${formatoMoneda(nueva.montoCentavos)}.',
+            AppLocalizations.of(context).saldoRecargaAcreditada(
+              nueva.codigo,
+              formatoMoneda(nueva.montoCentavos),
+            ),
           );
         }
       }
@@ -106,6 +109,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
     final ColorScheme esquema = tema.colorScheme;
+    final AppLocalizations l = AppLocalizations.of(context);
     final AsyncValue<Billetera> billetera = ref.watch(billeteraProvider);
     final OrdenRecarga? orden = _orden;
 
@@ -123,7 +127,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Saldo virtual disponible',
+                  l.saldoVirtualDisponible,
                   style: tema.textTheme.labelLarge?.copyWith(
                     color: esquema.onPrimaryContainer,
                   ),
@@ -156,7 +160,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Text(
-                    'Recargar saldo',
+                    l.saldoRecargarSaldo,
                     style: tema.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -186,10 +190,10 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Otro monto (USD)',
+                    decoration: InputDecoration(
+                      labelText: l.saldoOtroMonto,
                       prefixText: r'$ ',
-                      helperText: r'Entre $1.00 y $500.00',
+                      helperText: l.saldoRangoMonto,
                     ),
                     onChanged: (texto) => setState(
                       () => _montoCentavos = texto.isEmpty
@@ -206,16 +210,15 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
                     icon: const Icon(Icons.add_card),
                     label: Text(
                       _montoCentavos == null
-                          ? 'Generar orden de recarga'
-                          : 'Generar orden de ${formatoMoneda(_montoCentavos!)}',
+                          ? l.saldoGenerarOrden
+                          : l.saldoGenerarOrdenDe(
+                              formatoMoneda(_montoCentavos!),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Transfiere el monto a la cuenta de recaudación del '
-                    'proyecto con el código de la orden en el concepto. Se '
-                    'acredita al conciliar el correo del banco (Banco de '
-                    'Loja, Pichincha o Guayaquil).',
+                    l.saldoInstruccionesTransferencia,
                     style: tema.textTheme.bodySmall?.copyWith(
                       color: esquema.onSurfaceVariant,
                     ),
@@ -229,7 +232,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
           children: <Widget>[
             Expanded(
               child: Text(
-                'Historial',
+                l.saldoHistorial,
                 style: tema.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -241,7 +244,7 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
                   builder: (_) => const PantallaHistorialMovimientos(),
                 ),
               ),
-              child: const Text('Ver todo'),
+              child: Text(l.saldoVerTodo),
             ),
           ],
         ),
@@ -249,9 +252,9 @@ class _PantallaSaldoState extends ConsumerState<PantallaSaldo> {
           valor: billetera,
           alReintentar: () => ref.invalidate(billeteraProvider),
           datos: (datos) => datos.ultimosMovimientos.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Aún no tienes movimientos.'),
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(l.saldoSinMovimientos),
                 )
               : Card(
                   child: Column(
@@ -283,11 +286,12 @@ class _TarjetaOrden extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
     final ColorScheme esquema = tema.colorScheme;
+    final AppLocalizations l = AppLocalizations.of(context);
     final String estado = switch (orden.estado) {
-      EstadoOrden.pendiente => 'Pendiente de pago',
-      EstadoOrden.pagada => 'Acreditada',
-      EstadoOrden.expirada => 'Expirada',
-      EstadoOrden.anulada => 'Anulada',
+      EstadoOrden.pendiente => l.saldoOrdenPendiente,
+      EstadoOrden.pagada => l.saldoOrdenAcreditada,
+      EstadoOrden.expirada => l.saldoOrdenExpirada,
+      EstadoOrden.anulada => l.saldoOrdenAnulada,
     };
     return Card(
       child: Padding(
@@ -296,7 +300,7 @@ class _TarjetaOrden extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'Orden de recarga · $estado',
+              l.saldoOrdenTitulo(estado),
               style: tema.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -315,7 +319,7 @@ class _TarjetaOrden extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'Código para el concepto',
+                          l.saldoCodigoConcepto,
                           style: tema.textTheme.labelMedium,
                         ),
                         Text(
@@ -330,11 +334,11 @@ class _TarjetaOrden extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Copiar código',
+                    tooltip: l.saldoCopiarCodigo,
                     icon: const Icon(Icons.copy),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: orden.codigo));
-                      mostrarMensaje(context, 'Código copiado.');
+                      mostrarMensaje(context, l.saldoCodigoCopiado);
                     },
                   ),
                 ],
@@ -342,14 +346,16 @@ class _TarjetaOrden extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Monto: ${formatoMoneda(orden.montoCentavos)} · '
-              'vence ${formatoFechaCorta(orden.expiraEn, ahora: DateTime.now())}',
+              l.saldoOrdenMontoVence(
+                formatoMoneda(orden.montoCentavos),
+                formatoFechaCorta(orden.expiraEn, ahora: DateTime.now()),
+              ),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: alActualizar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Actualizar estado'),
+              label: Text(l.saldoActualizarEstado),
             ),
           ],
         ),
@@ -444,8 +450,9 @@ class _PantallaHistorialMovimientosState
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Historial de movimientos')),
+      appBar: AppBar(title: Text(l.saldoHistorialMovimientos)),
       body: SafeArea(
         child: CuerpoPantalla(
           children: <Widget>[
@@ -459,11 +466,11 @@ class _PantallaHistorialMovimientosState
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (!_fin)
-              TextButton(onPressed: _cargar, child: const Text('Cargar más')),
+              TextButton(onPressed: _cargar, child: Text(l.saldoCargarMas)),
             if (_fin && _items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Aún no tienes movimientos.'),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l.saldoSinMovimientos),
               ),
           ],
         ),
