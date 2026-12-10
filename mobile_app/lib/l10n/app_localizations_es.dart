@@ -1,0 +1,278 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appTitulo => 'SIMERT Digital · Loja';
+
+  @override
+  String get iniciarParqueo => 'Iniciar parqueo';
+
+  @override
+  String get inicioMarca => 'SIMERT DIGITAL · LOJA';
+
+  @override
+  String inicioSaludo(String nombre) {
+    return 'Hola, $nombre';
+  }
+
+  @override
+  String inicioNecesitaSticker(String placa) {
+    return 'Para parquear, $placa necesita un sticker NFC activo.';
+  }
+
+  @override
+  String get inicioSaldoDisponible => 'Saldo disponible';
+
+  @override
+  String get inicioRecargar => 'Recargar';
+
+  @override
+  String inicioVehiculoConSticker(String descripcion) {
+    return '$descripcion · Sticker activo';
+  }
+
+  @override
+  String inicioVehiculoSinSticker(String descripcion) {
+    return '$descripcion · Sin sticker activo';
+  }
+
+  @override
+  String get inicioCambiar => 'Cambiar';
+
+  @override
+  String get inicioRegistraVehiculo => 'Registra tu vehículo';
+
+  @override
+  String get inicioRegistraVehiculoAyuda =>
+      'Ingresa la placa y escanea una sola vez el sticker NFC del parabrisas. Después parqueas solo con tu ubicación.';
+
+  @override
+  String get inicioRegistrarMiVehiculo => 'Registrar mi vehículo';
+
+  @override
+  String inicioParqueoActivo(String placa) {
+    return 'Parqueo activo · $placa';
+  }
+
+  @override
+  String inicioParqueoActivoDetalle(String zona, String tramo, String hora) {
+    return 'Zona $zona · $tramo\nVence a las $hora';
+  }
+
+  @override
+  String get inicioZonasTarifadas => 'Zonas tarifadas';
+
+  @override
+  String inicioTarifaZona(
+    String zona,
+    String tarifa,
+    int bloque,
+    String maximo,
+  ) {
+    return 'Zona $zona · $tarifa/$bloque min · máx. $maximo';
+  }
+
+  @override
+  String get inicioMargenGps =>
+      'Al iniciar se valida tu ubicación GPS (margen de 15 m).';
+
+  @override
+  String get saldoMontoInvalido => 'Elige un monto entre \$1.00 y \$500.00.';
+
+  @override
+  String saldoRecargaAcreditada(String codigo, String monto) {
+    return 'Recarga $codigo acreditada: $monto.';
+  }
+
+  @override
+  String get saldoVirtualDisponible => 'Saldo virtual disponible';
+
+  @override
+  String get saldoRecargarSaldo => 'Recargar saldo';
+
+  @override
+  String get saldoOtroMonto => 'Otro monto (USD)';
+
+  @override
+  String get saldoRangoMonto => 'Entre \$1.00 y \$500.00';
+
+  @override
+  String get saldoGenerarOrden => 'Generar orden de recarga';
+
+  @override
+  String saldoGenerarOrdenDe(String monto) {
+    return 'Generar orden de $monto';
+  }
+
+  @override
+  String get saldoInstruccionesTransferencia =>
+      'Transfiere el monto a la cuenta de recaudación del proyecto con el código de la orden en el concepto. Se acredita al conciliar el correo del banco (Banco de Loja, Pichincha o Guayaquil).';
+
+  @override
+  String get saldoHistorial => 'Historial';
+
+  @override
+  String get saldoVerTodo => 'Ver todo';
+
+  @override
+  String get saldoSinMovimientos => 'Aún no tienes movimientos.';
+
+  @override
+  String get saldoOrdenPendiente => 'Pendiente de pago';
+
+  @override
+  String get saldoOrdenAcreditada => 'Acreditada';
+
+  @override
+  String get saldoOrdenExpirada => 'Expirada';
+
+  @override
+  String get saldoOrdenAnulada => 'Anulada';
+
+  @override
+  String saldoOrdenTitulo(String estado) {
+    return 'Orden de recarga · $estado';
+  }
+
+  @override
+  String get saldoCodigoConcepto => 'Código para el concepto';
+
+  @override
+  String get saldoCopiarCodigo => 'Copiar código';
+
+  @override
+  String get saldoCodigoCopiado => 'Código copiado.';
+
+  @override
+  String saldoOrdenMontoVence(String monto, String fecha) {
+    return 'Monto: $monto · vence $fecha';
+  }
+
+  @override
+  String get saldoActualizarEstado => 'Actualizar estado';
+
+  @override
+  String get saldoHistorialMovimientos => 'Historial de movimientos';
+
+  @override
+  String get saldoCargarMas => 'Cargar más';
+
+  @override
+  String get verificacionTitulo => 'Resultado de verificación';
+
+  @override
+  String get verificacionSiguiente => 'Verificar siguiente vehículo';
+
+  @override
+  String verificacionQuedan(int minutos, String hora) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutos,
+      locale: localeName,
+      other: 'Quedan $minutos min',
+      one: 'Queda 1 min',
+    );
+    return '$_temp0 · vence $hora';
+  }
+
+  @override
+  String verificacionEnGracia(String hora) {
+    return 'Venció a las $hora · dentro de los 15 min de gracia';
+  }
+
+  @override
+  String verificacionVencido(String duracion, String hora) {
+    return 'Venció hace $duracion · a las $hora';
+  }
+
+  @override
+  String get verificacionMetodoNfc => 'Sticker leído por NFC';
+
+  @override
+  String get verificacionMetodoCodigo => 'Búsqueda por código impreso';
+
+  @override
+  String get verificacionMetodoPlaca => 'Búsqueda por placa';
+
+  @override
+  String get verificacionVehiculo => 'Vehículo';
+
+  @override
+  String get verificacionZona => 'Zona';
+
+  @override
+  String get verificacionInicio => 'Inicio';
+
+  @override
+  String get verificacionTiempoReservado => 'Tiempo reservado';
+
+  @override
+  String get verificacionSinCamara => 'No se pudo abrir la cámara.';
+
+  @override
+  String verificacionNovedadRegistradaMensaje(String monto) {
+    return 'Novedad registrada: $monto.';
+  }
+
+  @override
+  String get verificacionCepo => 'cepo';
+
+  @override
+  String get verificacionGrua => 'grúa';
+
+  @override
+  String verificacionSancionSugerida(
+    String monto,
+    String medidas,
+    int minutos,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutos,
+      locale: localeName,
+      other: '$minutos min excedidos',
+      one: '1 min excedido',
+    );
+    return 'Sanción sugerida: $monto$medidas · $_temp0';
+  }
+
+  @override
+  String get verificacionObservacion => 'Observación (opcional)';
+
+  @override
+  String verificacionNovedadRegistrada(String monto) {
+    return 'Novedad registrada · $monto';
+  }
+
+  @override
+  String get verificacionConFoto => 'Con foto de evidencia';
+
+  @override
+  String get verificacionFaltaFoto => 'Falta subir la foto';
+
+  @override
+  String get verificacionSinFoto => 'Sin foto de evidencia';
+
+  @override
+  String get verificacionAdjuntarFoto => 'Adjuntar foto de evidencia';
+
+  @override
+  String verificacionFotoLista(String archivo) {
+    return 'Foto lista · $archivo';
+  }
+
+  @override
+  String get verificacionSubirFoto => 'Subir foto';
+
+  @override
+  String get verificacionRegistrarNovedad => 'Registrar novedad';
+
+  @override
+  String get verificacionOmitir => 'Omitir y verificar siguiente';
+}

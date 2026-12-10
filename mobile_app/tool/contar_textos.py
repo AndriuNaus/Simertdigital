@@ -99,7 +99,8 @@ def resultado_prev_continua(p: tuple[int, str]) -> bool:
 
 
 def es_visible(texto: str) -> bool:
-    limpio = re.sub(r"\$\{[^}]*\}|\$\w+", "", texto)
+    # quita interpolaciones, también las que quedaron cortadas por una comilla
+    limpio = re.sub(r"\$\{[^}]*(\}|$)|\$\w+", "", texto)
     if not re.search(r"[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}", limpio):
         return False
     if re.fullmatch(r"[A-Z0-9_]+", texto):  # códigos del contrato: ACTIVO, EN_GRACIA
@@ -121,6 +122,8 @@ def main() -> None:
     detalle = "--detalle" in sys.argv
     conteo: Counter[str] = Counter()
     for archivo in sorted(RAIZ.rglob("*.dart")):
+        if "l10n" in archivo.parts:  # código generado desde los ARB
+            continue
         textos = textos_de(archivo)
         if not textos:
             continue

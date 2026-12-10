@@ -92,12 +92,17 @@ Future<ApiFalsa> montarApp(
   ServicioUbicacion? ubicacion,
   Size tamano = const Size(400, 900),
   double escala = 1,
+  List<Locale> idiomas = const <Locale>[Locale('es', 'EC')],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = tamano;
   tester.platformDispatcher.textScaleFactorTestValue = escala;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  // La app ya no fija el idioma: sigue al teléfono. Las pruebas simulan un
+  // teléfono en español de Ecuador salvo que pidan otro idioma.
+  tester.platformDispatcher.localesTestValue = idiomas;
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
   final ApiFalsa api = ApiFalsa(rutas);
   final AlmacenSesionMemoria almacen = AlmacenSesionMemoria();
