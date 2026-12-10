@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../estado/proveedores.dart';
+import '../../l10n/app_localizations.dart';
 import '../../modelos/catalogo.dart';
 import '../../modelos/vehiculo.dart';
 import '../../servicios/ubicacion.dart';
@@ -88,7 +89,7 @@ class _PantallaIniciarParqueoState
           );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Iniciar parqueo')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).iniciarParqueo)),
       body: SafeArea(
         child: CuerpoPantalla(
           anchoMaximo: 560,
