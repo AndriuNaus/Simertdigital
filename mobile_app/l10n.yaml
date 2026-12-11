@@ -1,0 +1,9 @@
+# Localización de la app (GTA S7 / GPE S7, hallazgo H1).
+# Flutter genera lib/l10n/app_localizations.dart junto a los ARB.
+# Se importa con una ruta relativa: Flutter retiró package:flutter_gen en 3.32.
+arb-dir: lib/l10n
+template-arb-file: app_es.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+preferred-supported-locales: [es]
+nullable-getter: false

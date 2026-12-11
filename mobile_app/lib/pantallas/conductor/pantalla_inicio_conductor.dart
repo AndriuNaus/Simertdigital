@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../estado/proveedores.dart';
+import '../../l10n/app_localizations.dart';
 import '../../modelos/billetera.dart';
 import '../../modelos/catalogo.dart';
 import '../../modelos/estado_simert.dart';
@@ -38,6 +39,7 @@ class PantallaInicioConductor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final ColorScheme esquema = tema.colorScheme;
     final TextTheme textos = tema.textTheme;
     final Usuario? usuario = ref.watch(usuarioProvider);
@@ -50,14 +52,14 @@ class PantallaInicioConductor extends ConsumerWidget {
       alRefrescar: () => _refrescar(ref),
       children: <Widget>[
         Text(
-          'SIMERT DIGITAL · LOJA',
+          l.inicioMarca,
           style: textos.labelLarge?.copyWith(
             color: esquema.primary,
             letterSpacing: 1.2,
           ),
         ),
         Text(
-          'Hola, ${usuario?.primerNombre ?? ''}',
+          l.inicioSaludo(usuario?.primerNombre ?? ''),
           style: textos.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 16),
@@ -91,12 +93,12 @@ class PantallaInicioConductor extends ConsumerWidget {
                   )
                 : null,
             icon: const Icon(Icons.local_parking),
-            label: const Text('Iniciar parqueo'),
+            label: Text(l.iniciarParqueo),
           ),
         if (vehiculo != null && !vehiculo.tieneStickerActivo) ...<Widget>[
           const SizedBox(height: 8),
           Text(
-            'Para parquear, ${vehiculo.placa} necesita un sticker NFC activo.',
+            l.inicioNecesitaSticker(vehiculo.placa),
             textAlign: TextAlign.center,
             style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant),
           ),
@@ -114,6 +116,7 @@ class _TarjetaSaldo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final ColorScheme esquema = tema.colorScheme;
     return Card(
       color: esquema.primaryContainer,
@@ -126,7 +129,7 @@ class _TarjetaSaldo extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Saldo disponible',
+                    l.inicioSaldoDisponible,
                     style: tema.textTheme.labelLarge?.copyWith(
                       color: esquema.onPrimaryContainer,
                     ),
@@ -150,7 +153,7 @@ class _TarjetaSaldo extends ConsumerWidget {
             FilledButton(
               onPressed: () =>
                   irAPestanaConductor(context, ref, PestanaConductor.saldo),
-              child: const Text('Recargar'),
+              child: Text(l.inicioRecargar),
             ),
           ],
         ),
@@ -166,6 +169,7 @@ class _TarjetaVehiculo extends ConsumerWidget {
   final int total;
 
   Future<void> _cambiar(BuildContext context, WidgetRef ref) async {
+    final AppLocalizations l = AppLocalizations.of(context);
     final List<Vehiculo> lista =
         ref.read(vehiculosProvider).value ?? const <Vehiculo>[];
     final String? elegido = await showModalBottomSheet<String>(
@@ -181,8 +185,8 @@ class _TarjetaVehiculo extends ConsumerWidget {
                 title: Text(v.placa),
                 subtitle: Text(
                   v.tieneStickerActivo
-                      ? '${v.descripcion} · Sticker activo'
-                      : '${v.descripcion} · Sin sticker activo',
+                      ? l.inicioVehiculoConSticker(v.descripcion)
+                      : l.inicioVehiculoSinSticker(v.descripcion),
                 ),
                 selected: v.id == vehiculo.id,
                 onTap: () => Navigator.of(context).pop(v.id),
@@ -199,6 +203,7 @@ class _TarjetaVehiculo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final ColorScheme esquema = tema.colorScheme;
     return Card(
       child: ListTile(
@@ -216,13 +221,18 @@ class _TarjetaVehiculo extends ConsumerWidget {
           ),
         ),
         subtitle: Text(
-          '${vehiculo.marca} ${vehiculo.modelo} · '
-          '${vehiculo.tieneStickerActivo ? 'Sticker activo' : 'Sin sticker activo'}',
+          vehiculo.tieneStickerActivo
+              ? l.inicioVehiculoConSticker(
+                  '${vehiculo.marca} ${vehiculo.modelo}',
+                )
+              : l.inicioVehiculoSinSticker(
+                  '${vehiculo.marca} ${vehiculo.modelo}',
+                ),
         ),
         trailing: total > 1
             ? TextButton(
                 onPressed: () => _cambiar(context, ref),
-                child: const Text('Cambiar'),
+                child: Text(l.inicioCambiar),
               )
             : null,
       ),
@@ -236,6 +246,7 @@ class _SinVehiculos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -243,16 +254,13 @@ class _SinVehiculos extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'Registra tu vehículo',
+              l.inicioRegistraVehiculo,
               style: tema.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Ingresa la placa y escanea una sola vez el sticker NFC del '
-              'parabrisas. Después parqueas solo con tu ubicación.',
-            ),
+            Text(l.inicioRegistraVehiculoAyuda),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(
@@ -261,7 +269,7 @@ class _SinVehiculos extends StatelessWidget {
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Registrar mi vehículo'),
+              label: Text(l.inicioRegistrarMiVehiculo),
             ),
           ],
         ),
@@ -278,19 +286,23 @@ class _TarjetaParqueoActivo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: const Icon(Icons.timer_outlined),
         title: Text(
-          'Parqueo activo · ${sesion.placa}',
+          l.inicioParqueoActivo(sesion.placa),
           style: tema.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
         subtitle: Text(
-          'Zona ${sesion.zonaCodigo} · ${sesion.tramoNombre}\n'
-          'Vence a las ${formatoHora(sesion.venceEn)}',
+          l.inicioParqueoActivoDetalle(
+            sesion.zonaCodigo,
+            sesion.tramoNombre,
+            formatoHora(sesion.venceEn),
+          ),
         ),
         isThreeLine: true,
         trailing: InsigniaEstado(estado: sesion.estadoFiscal, densa: true),
@@ -308,6 +320,7 @@ class _TarjetaZonas extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
+    final AppLocalizations l = AppLocalizations.of(context);
     final AsyncValue<List<Zona>> zonas = ref.watch(zonasProvider);
     return Card(
       child: Padding(
@@ -319,7 +332,7 @@ class _TarjetaZonas extends ConsumerWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    'Zonas tarifadas',
+                    l.inicioZonasTarifadas,
                     style: tema.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -342,18 +355,19 @@ class _TarjetaZonas extends ConsumerWidget {
                   for (final Zona zona in lista)
                     EtiquetaSuave(
                       icono: Icons.local_parking_outlined,
-                      texto:
-                          'Zona ${zona.codigo} · '
-                          '${formatoMoneda(zona.tarifaBloqueCentavos)}/'
-                          '${zona.bloqueMinutos} min · '
-                          'máx. ${formatoDuracion(Duration(minutes: zona.maximoMinutos))}',
+                      texto: l.inicioTarifaZona(
+                        zona.codigo,
+                        formatoMoneda(zona.tarifaBloqueCentavos),
+                        zona.bloqueMinutos,
+                        formatoDuracion(Duration(minutes: zona.maximoMinutos)),
+                      ),
                     ),
                 ],
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Al iniciar se valida tu ubicación GPS (margen de 15 m).',
+              l.inicioMargenGps,
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),

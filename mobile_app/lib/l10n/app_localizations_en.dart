@@ -1,0 +1,279 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitulo => 'SIMERT Digital · Loja';
+
+  @override
+  String get iniciarParqueo => 'Start parking';
+
+  @override
+  String get inicioMarca => 'SIMERT DIGITAL · LOJA';
+
+  @override
+  String inicioSaludo(String nombre) {
+    return 'Hi, $nombre';
+  }
+
+  @override
+  String inicioNecesitaSticker(String placa) {
+    return 'To park, $placa needs an active NFC sticker.';
+  }
+
+  @override
+  String get inicioSaldoDisponible => 'Available balance';
+
+  @override
+  String get inicioRecargar => 'Top up';
+
+  @override
+  String inicioVehiculoConSticker(String descripcion) {
+    return '$descripcion · Active sticker';
+  }
+
+  @override
+  String inicioVehiculoSinSticker(String descripcion) {
+    return '$descripcion · No active sticker';
+  }
+
+  @override
+  String get inicioCambiar => 'Change';
+
+  @override
+  String get inicioRegistraVehiculo => 'Register your vehicle';
+
+  @override
+  String get inicioRegistraVehiculoAyuda =>
+      'Enter the plate and scan the windshield NFC sticker just once. After that you park using only your location.';
+
+  @override
+  String get inicioRegistrarMiVehiculo => 'Register my vehicle';
+
+  @override
+  String inicioParqueoActivo(String placa) {
+    return 'Active parking · $placa';
+  }
+
+  @override
+  String inicioParqueoActivoDetalle(String zona, String tramo, String hora) {
+    return 'Zone $zona · $tramo\nExpires at $hora';
+  }
+
+  @override
+  String get inicioZonasTarifadas => 'Paid parking zones';
+
+  @override
+  String inicioTarifaZona(
+    String zona,
+    String tarifa,
+    int bloque,
+    String maximo,
+  ) {
+    return 'Zone $zona · $tarifa/$bloque min · max. $maximo';
+  }
+
+  @override
+  String get inicioMargenGps =>
+      'When you start, your GPS location is checked (15 m margin).';
+
+  @override
+  String get saldoMontoInvalido =>
+      'Choose an amount between \$1.00 and \$500.00.';
+
+  @override
+  String saldoRecargaAcreditada(String codigo, String monto) {
+    return 'Top-up $codigo credited: $monto.';
+  }
+
+  @override
+  String get saldoVirtualDisponible => 'Available virtual balance';
+
+  @override
+  String get saldoRecargarSaldo => 'Top up balance';
+
+  @override
+  String get saldoOtroMonto => 'Other amount (USD)';
+
+  @override
+  String get saldoRangoMonto => 'Between \$1.00 and \$500.00';
+
+  @override
+  String get saldoGenerarOrden => 'Create top-up order';
+
+  @override
+  String saldoGenerarOrdenDe(String monto) {
+    return 'Create $monto order';
+  }
+
+  @override
+  String get saldoInstruccionesTransferencia =>
+      'Transfer the amount to the project\'s collection account with the order code as the reference. It is credited when the bank email is reconciled (Banco de Loja, Pichincha or Guayaquil).';
+
+  @override
+  String get saldoHistorial => 'History';
+
+  @override
+  String get saldoVerTodo => 'See all';
+
+  @override
+  String get saldoSinMovimientos => 'You have no transactions yet.';
+
+  @override
+  String get saldoOrdenPendiente => 'Awaiting payment';
+
+  @override
+  String get saldoOrdenAcreditada => 'Credited';
+
+  @override
+  String get saldoOrdenExpirada => 'Expired';
+
+  @override
+  String get saldoOrdenAnulada => 'Cancelled';
+
+  @override
+  String saldoOrdenTitulo(String estado) {
+    return 'Top-up order · $estado';
+  }
+
+  @override
+  String get saldoCodigoConcepto => 'Code for the reference';
+
+  @override
+  String get saldoCopiarCodigo => 'Copy code';
+
+  @override
+  String get saldoCodigoCopiado => 'Code copied.';
+
+  @override
+  String saldoOrdenMontoVence(String monto, String fecha) {
+    return 'Amount: $monto · expires $fecha';
+  }
+
+  @override
+  String get saldoActualizarEstado => 'Refresh status';
+
+  @override
+  String get saldoHistorialMovimientos => 'Transaction history';
+
+  @override
+  String get saldoCargarMas => 'Load more';
+
+  @override
+  String get verificacionTitulo => 'Check result';
+
+  @override
+  String get verificacionSiguiente => 'Check next vehicle';
+
+  @override
+  String verificacionQuedan(int minutos, String hora) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutos,
+      locale: localeName,
+      other: '$minutos min left',
+      one: '1 min left',
+    );
+    return '$_temp0 · expires $hora';
+  }
+
+  @override
+  String verificacionEnGracia(String hora) {
+    return 'Expired at $hora · within the 15 min grace period';
+  }
+
+  @override
+  String verificacionVencido(String duracion, String hora) {
+    return 'Expired $duracion ago · at $hora';
+  }
+
+  @override
+  String get verificacionMetodoNfc => 'Sticker read by NFC';
+
+  @override
+  String get verificacionMetodoCodigo => 'Search by printed code';
+
+  @override
+  String get verificacionMetodoPlaca => 'Search by plate';
+
+  @override
+  String get verificacionVehiculo => 'Vehicle';
+
+  @override
+  String get verificacionZona => 'Zone';
+
+  @override
+  String get verificacionInicio => 'Start';
+
+  @override
+  String get verificacionTiempoReservado => 'Reserved time';
+
+  @override
+  String get verificacionSinCamara => 'The camera could not be opened.';
+
+  @override
+  String verificacionNovedadRegistradaMensaje(String monto) {
+    return 'Violation recorded: $monto.';
+  }
+
+  @override
+  String get verificacionCepo => 'wheel clamp';
+
+  @override
+  String get verificacionGrua => 'tow truck';
+
+  @override
+  String verificacionSancionSugerida(
+    String monto,
+    String medidas,
+    int minutos,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutos,
+      locale: localeName,
+      other: '$minutos min over',
+      one: '1 min over',
+    );
+    return 'Suggested fine: $monto$medidas · $_temp0';
+  }
+
+  @override
+  String get verificacionObservacion => 'Note (optional)';
+
+  @override
+  String verificacionNovedadRegistrada(String monto) {
+    return 'Violation recorded · $monto';
+  }
+
+  @override
+  String get verificacionConFoto => 'With photo evidence';
+
+  @override
+  String get verificacionFaltaFoto => 'Photo not uploaded yet';
+
+  @override
+  String get verificacionSinFoto => 'No photo evidence';
+
+  @override
+  String get verificacionAdjuntarFoto => 'Attach photo evidence';
+
+  @override
+  String verificacionFotoLista(String archivo) {
+    return 'Photo ready · $archivo';
+  }
+
+  @override
+  String get verificacionSubirFoto => 'Upload photo';
+
+  @override
+  String get verificacionRegistrarNovedad => 'Record violation';
+
+  @override
+  String get verificacionOmitir => 'Skip and check next';
+}
