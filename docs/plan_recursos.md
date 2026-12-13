@@ -195,5 +195,5 @@ flutter build apk --release --analyze-size --target-platform android-arm64
 ## 10. Pendiente que solo el grupo puede aportar
 
 - ✓ Login en **modo claro y oscuro**, teléfono de Héctor (12/12/2026): la marca se lee en los dos modos (ítem 5). Están en el PDF de la entrega.
-- Pendiente: login e inicio del conductor con el teléfono en **inglés**, instalando la app compilada desde `feat/gpe-s7-l10n` (ítems 9 y 11). El mensaje «No hay conexión…» seguirá en español porque `datos/api/error_api.dart` aún no está en el ARB, y eso también es evidencia.
-- Pendiente: el **ícono por defecto** en el lanzador del teléfono (ítem 12).
+- ✓ Login con el sistema en **inglés**, en un **emulador** Pixel 7 (Android 14) con el APK release de `feat/gpe-s7-l10n` (12/12/2026): sale en inglés (ítems 9 y 11).
+- ✓ **Ícono por defecto** de Flutter en el cajón de aplicaciones del mismo emulador (ítem 12).
