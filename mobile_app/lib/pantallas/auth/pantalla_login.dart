@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
 import '../../l10n/app_localizations.dart';
+import '../../recursos/imagenes.dart';
+import '../../widgets/selector_idioma.dart';
 import '../../widgets/selector_tema.dart';
 import '../../widgets/vista_asincrona.dart';
+import '../pantalla_muestra_tipografica.dart';
 import 'dialogo_recuperacion.dart';
 import 'pantalla_registro.dart';
 
@@ -31,6 +34,19 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
   bool _ocultar = true;
   bool _enviando = false;
   String? _error;
+
+  /// Mínimo del contrato (`POST /auth/login`): 8 caracteres.
+  static const int _minimoContrasena = 8;
+
+  /// Tarifa oficial de la Zona A (Ordenanza 050-2022), en dólares por hora.
+  static const double _tarifaZonaA = 0.50;
+
+  @override
+  void initState() {
+    super.initState();
+    // Redibuja la ayuda con plural mientras se escribe la contraseña.
+    _contrasena.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -76,18 +92,48 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.loginMunicipio),
-        actions: const <Widget>[SelectorTema(), SizedBox(width: 8)],
+        actions: <Widget>[
+          IconButton(
+            tooltip: l.loginMuestraTipografica,
+            icon: const Icon(Icons.text_fields),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PantallaMuestraTipografica(),
+              ),
+            ),
+          ),
+          const SelectorIdioma(),
+          const SelectorTema(),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: CuerpoPantalla(
           anchoMaximo: 480,
           children: <Widget>[
-            Text(
-              l.loginMarca,
-              style: textos.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: esquema.primary,
-              ),
+            Row(
+              children: <Widget>[
+                // Logotipo por modo: se elige con el brillo del tema activo,
+                // no con el del sistema, para respetar el selector de tema.
+                Image.asset(
+                  tema.brightness == Brightness.dark
+                      ? Imagenes.logoOscuro
+                      : Imagenes.logo,
+                  width: 72,
+                  height: 72,
+                  semanticLabel: l.loginLogoSemantica,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    l.loginMarca,
+                    style: textos.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: esquema.primary,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
@@ -134,8 +180,9 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                           prefixIcon: const Icon(Icons.badge_outlined),
                         ),
                         validator: (valor) =>
-                            RegExp(r'^[0-9]{10,13}$')
-                                .hasMatch(valor?.trim() ?? '')
+                            RegExp(
+                              r'^[0-9]{10,13}$',
+                            ).hasMatch(valor?.trim() ?? '')
                             ? null
                             : l.loginCedulaInvalida,
                       ),
@@ -149,6 +196,12 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                         onFieldSubmitted: (_) => _ingresar(),
                         decoration: InputDecoration(
                           labelText: l.loginContrasena,
+                          helperText: l.loginFaltanCaracteres(
+                            (_minimoContrasena - _contrasena.text.length).clamp(
+                              0,
+                              _minimoContrasena,
+                            ),
+                          ),
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             tooltip: _ocultar ? l.loginMostrar : l.loginOcultar,
@@ -161,7 +214,8 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                             ),
                           ),
                         ),
-                        validator: (valor) => (valor ?? '').length >= 8
+                        validator: (valor) =>
+                            (valor ?? '').length >= _minimoContrasena
                             ? null
                             : l.loginContrasenaCorta,
                       ),
@@ -242,6 +296,12 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                 ],
               ),
             ],
+            const SizedBox(height: 8),
+            Text(
+              l.loginTarifaZonaA(_tarifaZonaA),
+              textAlign: TextAlign.center,
+              style: textos.bodyMedium,
+            ),
             const SizedBox(height: 8),
             Text(
               l.loginPie,

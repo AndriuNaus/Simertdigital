@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../tema/notificador_tema.dart';
 
 /// Selector de tema de la AppBar: Sistema, Claro u Oscuro.
@@ -14,8 +15,9 @@ class SelectorTema extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: notificadorTema,
       builder: (context, modoActual, _) {
+        final AppLocalizations l = AppLocalizations.of(context);
         return PopupMenuButton<ThemeMode>(
-          tooltip: 'Tema: ${etiquetaModoTema(modoActual)}',
+          tooltip: l.temaTooltip(etiquetaModoTema(modoActual, l)),
           icon: Icon(iconoModoTema(modoActual)),
           initialValue: modoActual,
           onSelected: (nuevoModo) => notificadorTema.value = nuevoModo,
@@ -29,7 +31,9 @@ class SelectorTema extends StatelessWidget {
                     children: <Widget>[
                       Icon(iconoModoTema(modo)),
                       const SizedBox(width: 12),
-                      Expanded(child: Text('Tema ${etiquetaModoTema(modo)}')),
+                      Expanded(
+                        child: Text(l.temaOpcion(etiquetaModoTema(modo, l))),
+                      ),
                     ],
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'idioma/notificador_idioma.dart';
 import 'l10n/app_localizations.dart';
 import 'pantallas/pantalla_puerta.dart';
 import 'tema/notificador_tema.dart';
@@ -29,21 +30,24 @@ class SimertApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: notificadorTema,
-      builder: (context, modo, _) {
-        return MaterialApp(
+      builder: (context, modo, _) => ValueListenableBuilder<Locale?>(
+        valueListenable: notificadorIdioma,
+        builder: (context, idioma, _) => MaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context).appTitulo,
           debugShowCheckedModeBanner: false,
           theme: temaClaro,
           darkTheme: temaOscuro,
           themeMode: modo,
-          // Sin `locale:` fijo: la app sigue el idioma del teléfono. El
+          // `locale` es null mientras el usuario elija "Idioma del teléfono":
+          // entonces la app sigue el idioma del sistema. El
           // español va primero (preferred-supported-locales en l10n.yaml) y es
           // el idioma de respaldo si el teléfono usa uno no soportado.
+          locale: idioma,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: const PantallaPuerta(),
-        );
-      },
+        ),
+      ),
     );
   }
 }

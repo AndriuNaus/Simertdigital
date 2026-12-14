@@ -142,6 +142,9 @@ class SimertEstadoColors extends ThemeExtension<SimertEstadoColors> {
   }
 }
 
+/// Familia declarada en `pubspec.yaml` (`fonts:`), con pesos 400 y 700.
+const String familiaTipografica = 'Lato';
+
 /// Única función que construye el tema; `temaClaro` y `temaOscuro` salen de
 /// aquí para garantizar que ambos modos compartan estructura, tipografía y
 /// componentes. Solo cambia la [Brightness] y la paleta semántica.
@@ -154,7 +157,13 @@ ThemeData construirTema(Brightness brillo) {
   final SimertEstadoColors estados = esOscuro
       ? SimertEstadoColors.oscuro
       : SimertEstadoColors.claro;
-  final ThemeData base = ThemeData(colorScheme: esquema, useMaterial3: true);
+  // GPE S7: la fuente del cliente se aplica aquí, una sola vez. Todo el
+  // textTheme (y los estilos que derivan de base.textTheme) usan Lato.
+  final ThemeData base = ThemeData(
+    colorScheme: esquema,
+    useMaterial3: true,
+    fontFamily: familiaTipografica,
+  );
 
   return base.copyWith(
     scaffoldBackgroundColor: esquema.surface,

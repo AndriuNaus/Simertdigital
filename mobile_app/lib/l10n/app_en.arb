@@ -86,5 +86,21 @@
   "loginAyudaControlador": "Inspector accounts are created by the Transit Department. Turn on NFC to read the stickers.",
   "loginSinCuenta": "Don't have an account yet?",
   "loginRegistrate": "Sign up",
-  "loginPie": "Transit Department · Municipality of Loja"
+  "loginPie": "Transit Department · Municipality of Loja",
+  "loginLogoSemantica": "SIMERT Digital logo",
+  "loginFaltanCaracteres": "{faltan, plural, =0{Password meets the minimum length} =1{1 character to go} other{{faltan} characters to go}}",
+  "loginTarifaZonaA": "Zone A (Historic Center): {tarifa} per hour, up to 2 hours.",
+  "loginMuestraTipografica": "Type specimen",
+  "muestraRegular": "Regular (400)",
+  "muestraNegrita": "Bold (700)",
+  "muestraTexto": "Park in Loja with your NFC sticker",
+  "temaSistema": "System",
+  "temaClaro": "Light",
+  "temaOscuro": "Dark",
+  "temaTooltip": "Theme: {modo}",
+  "temaOpcion": "{modo} theme",
+  "idiomaTooltip": "Language: {idioma}",
+  "idiomaTelefono": "Phone language",
+  "idiomaEspanol": "Español",
+  "idiomaIngles": "English"
 }

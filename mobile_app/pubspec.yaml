@@ -70,6 +70,31 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # GPE S7 — Recursos. Se declara cada carpeta (y subcarpeta) que usa la
+  # pantalla de login. Las variantes 2.0x/ y 3.0x/ NO se declaran ni se piden
+  # a mano: Flutter las detecta junto al archivo base y elige según la
+  # densidad del teléfono (devicePixelRatio).
+  assets:
+    - assets/images/
+    - assets/images/marca/
+
+  # Fuente del cliente: Lato (SIL Open Font License 1.1, ver
+  # assets/fonts/lato/OFL.txt). Un archivo por cada peso y estilo que usa
+  # el tema; se aplica una sola vez con fontFamily en tema/tema_app.dart.
+  fonts:
+    - family: Lato
+      fonts:
+        - asset: assets/fonts/lato/Lato-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/lato/Lato-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/lato/Lato-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/lato/Lato-BoldItalic.ttf
+          weight: 700
+          style: italic
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

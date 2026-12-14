@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// Notificador global del modo de tema elegido por el usuario.
 ///
 /// Se inicializa en [ThemeMode.system] y lo consume `MaterialApp` mediante
@@ -8,11 +10,11 @@ final ValueNotifier<ThemeMode> notificadorTema = ValueNotifier<ThemeMode>(
   ThemeMode.system,
 );
 
-String etiquetaModoTema(ThemeMode modo) {
+String etiquetaModoTema(ThemeMode modo, AppLocalizations l) {
   return switch (modo) {
-    ThemeMode.system => 'Sistema',
-    ThemeMode.light => 'Claro',
-    ThemeMode.dark => 'Oscuro',
+    ThemeMode.system => l.temaSistema,
+    ThemeMode.light => l.temaClaro,
+    ThemeMode.dark => l.temaOscuro,
   };
 }
 

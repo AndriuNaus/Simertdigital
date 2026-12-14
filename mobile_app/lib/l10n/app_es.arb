@@ -235,21 +235,174 @@
   "verificacionRegistrarNovedad": "Registrar novedad",
   "verificacionOmitir": "Omitir y verificar siguiente",
   "loginMunicipio": "Municipio de Loja",
+  "@loginMunicipio": {
+    "description": "Título de la barra superior del login: institución dueña del sistema."
+  },
   "loginMarca": "SIMERT Digital",
+  "@loginMarca": {
+    "description": "Nombre de la app junto al logotipo. Es marca: no se traduce."
+  },
   "loginLema": "Estaciona con tu sticker NFC. Sin tarjetas de cartón.",
+  "@loginLema": {
+    "description": "Lema bajo el nombre de la app en el login."
+  },
   "loginConductor": "Conductor",
+  "@loginConductor": {
+    "description": "Pestaña del selector de perfil para el conductor."
+  },
   "loginControlador": "Controlador",
+  "@loginControlador": {
+    "description": "Pestaña del selector de perfil para el controlador municipal."
+  },
   "loginCedula": "Cédula",
+  "@loginCedula": {
+    "description": "Etiqueta del campo de identificación (cédula o RUC)."
+  },
   "loginCedulaInvalida": "Ingresa tu cédula (10 a 13 dígitos).",
+  "@loginCedulaInvalida": {
+    "description": "Error de validación cuando la cédula no tiene 10 a 13 dígitos."
+  },
   "loginContrasena": "Contraseña",
+  "@loginContrasena": {
+    "description": "Etiqueta del campo de contraseña."
+  },
   "loginMostrar": "Mostrar",
+  "@loginMostrar": {
+    "description": "Tooltip del botón del ojo cuando la contraseña está oculta."
+  },
   "loginOcultar": "Ocultar",
+  "@loginOcultar": {
+    "description": "Tooltip del botón del ojo cuando la contraseña se ve."
+  },
   "loginContrasenaCorta": "La contraseña tiene al menos 8 caracteres.",
+  "@loginContrasenaCorta": {
+    "description": "Error de validación cuando la contraseña tiene menos de 8 caracteres."
+  },
   "loginIngresar": "Ingresar",
+  "@loginIngresar": {
+    "description": "Botón principal para iniciar sesión."
+  },
   "loginOlvidaste": "¿Olvidaste tu contraseña?",
+  "@loginOlvidaste": {
+    "description": "Enlace que abre el diálogo de recuperación de contraseña."
+  },
   "loginAyudaConductor": "Activa la ubicación de tu teléfono para registrar tu parqueo. El NFC solo se usa una vez, al vincular tu sticker.",
+  "@loginAyudaConductor": {
+    "description": "Tarjeta de ayuda cuando está elegido el perfil conductor."
+  },
   "loginAyudaControlador": "Las cuentas de controlador las crea la Dirección de Tránsito. Activa el NFC para leer los stickers.",
+  "@loginAyudaControlador": {
+    "description": "Tarjeta de ayuda cuando está elegido el perfil controlador."
+  },
   "loginSinCuenta": "¿Aún no tienes cuenta?",
+  "@loginSinCuenta": {
+    "description": "Texto antes del enlace de registro."
+  },
   "loginRegistrate": "Regístrate",
-  "loginPie": "Dirección de Tránsito · Municipio de Loja"
+  "@loginRegistrate": {
+    "description": "Enlace a la pantalla de registro de conductor."
+  },
+  "loginPie": "Dirección de Tránsito · Municipio de Loja",
+  "@loginPie": {
+    "description": "Pie de página del login con la dependencia municipal."
+  },
+  "loginLogoSemantica": "Logotipo de SIMERT Digital",
+  "@loginLogoSemantica": {
+    "description": "semanticLabel del logotipo para lectores de pantalla (TalkBack)."
+  },
+  "loginFaltanCaracteres": "{faltan, plural, =0{Contraseña con la longitud mínima} =1{Falta 1 carácter} other{Faltan {faltan} caracteres}}",
+  "@loginFaltanCaracteres": {
+    "description": "Ayuda bajo la contraseña: cuántos caracteres faltan para el mínimo de 8. Plural ICU.",
+    "placeholders": {
+      "faltan": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "loginTarifaZonaA": "Zona A (Centro Histórico): {tarifa} por hora, máximo 2 horas.",
+  "@loginTarifaZonaA": {
+    "description": "Tarifa oficial de la Zona A (Ordenanza 050-2022) con formato de moneda del idioma.",
+    "placeholders": {
+      "tarifa": {
+        "type": "double",
+        "format": "currency",
+        "optionalParameters": {
+          "symbol": "$",
+          "decimalDigits": 2
+        },
+        "example": "0.5"
+      }
+    }
+  },
+  "loginMuestraTipografica": "Muestra tipográfica",
+  "@loginMuestraTipografica": {
+    "description": "Tooltip del botón y título de la pantalla que muestra la fuente Lato en todos los estilos del tema."
+  },
+  "muestraRegular": "Regular (400)",
+  "@muestraRegular": {
+    "description": "Encabezado de la columna con el peso normal de la fuente."
+  },
+  "muestraNegrita": "Negrita (700)",
+  "@muestraNegrita": {
+    "description": "Encabezado de la columna con el peso negrita real de la fuente."
+  },
+  "muestraTexto": "Estaciona en Loja con tu sticker NFC",
+  "@muestraTexto": {
+    "description": "Frase de ejemplo que se repite en cada estilo de la muestra tipográfica."
+  },
+  "temaSistema": "Sistema",
+  "@temaSistema": {
+    "description": "Nombre del modo de tema que sigue al teléfono."
+  },
+  "temaClaro": "Claro",
+  "@temaClaro": {
+    "description": "Nombre del modo de tema claro."
+  },
+  "temaOscuro": "Oscuro",
+  "@temaOscuro": {
+    "description": "Nombre del modo de tema oscuro."
+  },
+  "temaTooltip": "Tema: {modo}",
+  "@temaTooltip": {
+    "description": "Tooltip del botón de tema de la barra superior, con el modo actual.",
+    "placeholders": {
+      "modo": {
+        "type": "String",
+        "example": "Claro"
+      }
+    }
+  },
+  "temaOpcion": "Tema {modo}",
+  "@temaOpcion": {
+    "description": "Opción del menú de tema.",
+    "placeholders": {
+      "modo": {
+        "type": "String",
+        "example": "Oscuro"
+      }
+    }
+  },
+  "idiomaTooltip": "Idioma: {idioma}",
+  "@idiomaTooltip": {
+    "description": "Tooltip del selector de idioma con la opción actual.",
+    "placeholders": {
+      "idioma": {
+        "type": "String",
+        "example": "Español"
+      }
+    }
+  },
+  "idiomaTelefono": "Idioma del teléfono",
+  "@idiomaTelefono": {
+    "description": "Opción del selector de idioma que sigue el idioma configurado en el teléfono."
+  },
+  "idiomaEspanol": "Español",
+  "@idiomaEspanol": {
+    "description": "Opción del selector de idioma. Se escribe en su propio idioma, no se traduce."
+  },
+  "idiomaIngles": "English",
+  "@idiomaIngles": {
+    "description": "Opción del selector de idioma. Se escribe en su propio idioma, no se traduce."
+  }
 }

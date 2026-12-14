@@ -517,113 +517,209 @@ abstract class AppLocalizations {
   /// **'Omitir y verificar siguiente'**
   String get verificacionOmitir;
 
-  /// No description provided for @loginMunicipio.
+  /// Título de la barra superior del login: institución dueña del sistema.
   ///
   /// In es, this message translates to:
   /// **'Municipio de Loja'**
   String get loginMunicipio;
 
-  /// No description provided for @loginMarca.
+  /// Nombre de la app junto al logotipo. Es marca: no se traduce.
   ///
   /// In es, this message translates to:
   /// **'SIMERT Digital'**
   String get loginMarca;
 
-  /// No description provided for @loginLema.
+  /// Lema bajo el nombre de la app en el login.
   ///
   /// In es, this message translates to:
   /// **'Estaciona con tu sticker NFC. Sin tarjetas de cartón.'**
   String get loginLema;
 
-  /// No description provided for @loginConductor.
+  /// Pestaña del selector de perfil para el conductor.
   ///
   /// In es, this message translates to:
   /// **'Conductor'**
   String get loginConductor;
 
-  /// No description provided for @loginControlador.
+  /// Pestaña del selector de perfil para el controlador municipal.
   ///
   /// In es, this message translates to:
   /// **'Controlador'**
   String get loginControlador;
 
-  /// No description provided for @loginCedula.
+  /// Etiqueta del campo de identificación (cédula o RUC).
   ///
   /// In es, this message translates to:
   /// **'Cédula'**
   String get loginCedula;
 
-  /// No description provided for @loginCedulaInvalida.
+  /// Error de validación cuando la cédula no tiene 10 a 13 dígitos.
   ///
   /// In es, this message translates to:
   /// **'Ingresa tu cédula (10 a 13 dígitos).'**
   String get loginCedulaInvalida;
 
-  /// No description provided for @loginContrasena.
+  /// Etiqueta del campo de contraseña.
   ///
   /// In es, this message translates to:
   /// **'Contraseña'**
   String get loginContrasena;
 
-  /// No description provided for @loginMostrar.
+  /// Tooltip del botón del ojo cuando la contraseña está oculta.
   ///
   /// In es, this message translates to:
   /// **'Mostrar'**
   String get loginMostrar;
 
-  /// No description provided for @loginOcultar.
+  /// Tooltip del botón del ojo cuando la contraseña se ve.
   ///
   /// In es, this message translates to:
   /// **'Ocultar'**
   String get loginOcultar;
 
-  /// No description provided for @loginContrasenaCorta.
+  /// Error de validación cuando la contraseña tiene menos de 8 caracteres.
   ///
   /// In es, this message translates to:
   /// **'La contraseña tiene al menos 8 caracteres.'**
   String get loginContrasenaCorta;
 
-  /// No description provided for @loginIngresar.
+  /// Botón principal para iniciar sesión.
   ///
   /// In es, this message translates to:
   /// **'Ingresar'**
   String get loginIngresar;
 
-  /// No description provided for @loginOlvidaste.
+  /// Enlace que abre el diálogo de recuperación de contraseña.
   ///
   /// In es, this message translates to:
   /// **'¿Olvidaste tu contraseña?'**
   String get loginOlvidaste;
 
-  /// No description provided for @loginAyudaConductor.
+  /// Tarjeta de ayuda cuando está elegido el perfil conductor.
   ///
   /// In es, this message translates to:
   /// **'Activa la ubicación de tu teléfono para registrar tu parqueo. El NFC solo se usa una vez, al vincular tu sticker.'**
   String get loginAyudaConductor;
 
-  /// No description provided for @loginAyudaControlador.
+  /// Tarjeta de ayuda cuando está elegido el perfil controlador.
   ///
   /// In es, this message translates to:
   /// **'Las cuentas de controlador las crea la Dirección de Tránsito. Activa el NFC para leer los stickers.'**
   String get loginAyudaControlador;
 
-  /// No description provided for @loginSinCuenta.
+  /// Texto antes del enlace de registro.
   ///
   /// In es, this message translates to:
   /// **'¿Aún no tienes cuenta?'**
   String get loginSinCuenta;
 
-  /// No description provided for @loginRegistrate.
+  /// Enlace a la pantalla de registro de conductor.
   ///
   /// In es, this message translates to:
   /// **'Regístrate'**
   String get loginRegistrate;
 
-  /// No description provided for @loginPie.
+  /// Pie de página del login con la dependencia municipal.
   ///
   /// In es, this message translates to:
   /// **'Dirección de Tránsito · Municipio de Loja'**
   String get loginPie;
+
+  /// semanticLabel del logotipo para lectores de pantalla (TalkBack).
+  ///
+  /// In es, this message translates to:
+  /// **'Logotipo de SIMERT Digital'**
+  String get loginLogoSemantica;
+
+  /// Ayuda bajo la contraseña: cuántos caracteres faltan para el mínimo de 8. Plural ICU.
+  ///
+  /// In es, this message translates to:
+  /// **'{faltan, plural, =0{Contraseña con la longitud mínima} =1{Falta 1 carácter} other{Faltan {faltan} caracteres}}'**
+  String loginFaltanCaracteres(int faltan);
+
+  /// Tarifa oficial de la Zona A (Ordenanza 050-2022) con formato de moneda del idioma.
+  ///
+  /// In es, this message translates to:
+  /// **'Zona A (Centro Histórico): {tarifa} por hora, máximo 2 horas.'**
+  String loginTarifaZonaA(double tarifa);
+
+  /// Tooltip del botón y título de la pantalla que muestra la fuente Lato en todos los estilos del tema.
+  ///
+  /// In es, this message translates to:
+  /// **'Muestra tipográfica'**
+  String get loginMuestraTipografica;
+
+  /// Encabezado de la columna con el peso normal de la fuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Regular (400)'**
+  String get muestraRegular;
+
+  /// Encabezado de la columna con el peso negrita real de la fuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Negrita (700)'**
+  String get muestraNegrita;
+
+  /// Frase de ejemplo que se repite en cada estilo de la muestra tipográfica.
+  ///
+  /// In es, this message translates to:
+  /// **'Estaciona en Loja con tu sticker NFC'**
+  String get muestraTexto;
+
+  /// Nombre del modo de tema que sigue al teléfono.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get temaSistema;
+
+  /// Nombre del modo de tema claro.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get temaClaro;
+
+  /// Nombre del modo de tema oscuro.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get temaOscuro;
+
+  /// Tooltip del botón de tema de la barra superior, con el modo actual.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema: {modo}'**
+  String temaTooltip(String modo);
+
+  /// Opción del menú de tema.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema {modo}'**
+  String temaOpcion(String modo);
+
+  /// Tooltip del selector de idioma con la opción actual.
+  ///
+  /// In es, this message translates to:
+  /// **'Idioma: {idioma}'**
+  String idiomaTooltip(String idioma);
+
+  /// Opción del selector de idioma que sigue el idioma configurado en el teléfono.
+  ///
+  /// In es, this message translates to:
+  /// **'Idioma del teléfono'**
+  String get idiomaTelefono;
+
+  /// Opción del selector de idioma. Se escribe en su propio idioma, no se traduce.
+  ///
+  /// In es, this message translates to:
+  /// **'Español'**
+  String get idiomaEspanol;
+
+  /// Opción del selector de idioma. Se escribe en su propio idioma, no se traduce.
+  ///
+  /// In es, this message translates to:
+  /// **'English'**
+  String get idiomaIngles;
 }
 
 class _AppLocalizationsDelegate
