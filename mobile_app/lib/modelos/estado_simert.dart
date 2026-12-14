@@ -13,6 +13,13 @@ enum EstadoSimert {
   /// Texto de apoyo para el controlador municipal.
   final String descripcion;
 
+  /// Texto para insignias y cabeceras: `EN GRACIA`, `SIN SESIÓN`.
+  String get textoVisible => switch (this) {
+    EstadoSimert.enGracia => 'EN GRACIA',
+    EstadoSimert.sinSesion => 'SIN SESIÓN',
+    _ => etiqueta,
+  };
+
   static EstadoSimert desdeCodigo(String codigo) =>
       EstadoSimert.values.firstWhere((e) => e.etiqueta == codigo);
 }

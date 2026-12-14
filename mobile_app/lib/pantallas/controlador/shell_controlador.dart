@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../estado/proveedores.dart';
 import '../../widgets/navegacion_adaptable.dart';
-import '../../widgets/selector_tema.dart';
 import '../pantalla_perfil.dart';
 import 'pantalla_inicio_controlador.dart';
 import 'pantalla_novedades.dart';
@@ -15,15 +14,13 @@ class ShellControlador extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return NavegacionAdaptable(
-      titulo: 'Controlador SIMERT',
       indice: ref.watch(pestanaControladorProvider),
       alSeleccionar: ref.read(pestanaControladorProvider.notifier).ir,
-      acciones: const <Widget>[SelectorTema()],
       destinos: const <DestinoNavegacion>[
         DestinoNavegacion(
           etiqueta: 'Verificar',
-          icono: Icons.nfc,
-          iconoSeleccionado: Icons.nfc,
+          icono: Icons.contactless_outlined,
+          iconoSeleccionado: Icons.contactless,
           pagina: PantallaInicioControlador(),
         ),
         DestinoNavegacion(

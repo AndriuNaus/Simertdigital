@@ -120,3 +120,13 @@ String? normalizarCodigoImpreso(String texto) {
   }
   return 'LJ-${partes.group(1)}-${partes.group(2)}';
 }
+
+/// Duración compacta para tarifas: `30 min`, `1 h`, `1 h 30 min`, `2 h`.
+String formatoDuracionCorta(Duration duracion) {
+  final int horas = duracion.inHours;
+  final int minutos = duracion.inMinutes.remainder(60);
+  if (horas == 0) {
+    return '$minutos min';
+  }
+  return minutos == 0 ? '$horas h' : '$horas h $minutos min';
+}

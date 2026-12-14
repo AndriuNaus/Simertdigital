@@ -102,5 +102,45 @@
   "idiomaTooltip": "Language: {idioma}",
   "idiomaTelefono": "Phone language",
   "idiomaEspanol": "Español",
-  "idiomaIngles": "English"
+  "idiomaIngles": "English",
+  "inicioMiCuenta": "My account",
+  "inicioVerMiParqueo": "View my parking",
+  "inicioElegirVehiculo": "Choose the vehicle to park",
+  "inicioUbicacionApagada": "Turn on location to see your zone",
+  "inicioBuscandoZona": "Looking for your zone…",
+  "inicioDentroZona": "You are inside a paid parking zone",
+  "inicioFueraZona": "You are not in a paid parking zone",
+  "inicioUbicando": "Locating your phone…",
+  "saldoTitulo": "Balance",
+  "saldoRecargarMonto": "Top up {monto}",
+  "@saldoRecargarMonto": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoDemoAyuda": "Demo mode: the order is credited automatically in a few seconds, as if the bank had confirmed the transfer.",
+  "saldoEsperandoBanco": "We will let you know when the bank confirms the transfer.",
+  "saldoSimulandoBanco": "Simulating the bank confirmation…",
+  "saldoOtraRecarga": "Top up again",
+  "verificacionObservacionEjemplo": "E.g.: vehicle in front of store 12-34.",
+  "verificacionSinParqueo": "The vehicle has no paid parking",
+  "demoProbar": "Try demo mode",
+  "demoTitulo": "Demo mode",
+  "demoDescripcion": "Simulated server, NFC, GPS and camera. Data is lost when you leave. Password for every account: {contrasena}.\n• Driver: {conductor} (María)\n• Officer: {controlador} (Carlos)",
+  "@demoDescripcion": {
+    "placeholders": {
+      "contrasena": {
+        "type": "String"
+      },
+      "conductor": {
+        "type": "String"
+      },
+      "controlador": {
+        "type": "String"
+      }
+    }
+  },
+  "demoSalir": "Leave demo mode"
 }

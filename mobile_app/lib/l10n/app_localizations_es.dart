@@ -405,4 +405,68 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get idiomaIngles => 'English';
+
+  @override
+  String get inicioMiCuenta => 'Mi cuenta';
+
+  @override
+  String get inicioVerMiParqueo => 'Ver mi parqueo';
+
+  @override
+  String get inicioElegirVehiculo => 'Elige el vehículo para parquear';
+
+  @override
+  String get inicioUbicacionApagada => 'Activa la ubicación para ver tu zona';
+
+  @override
+  String get inicioBuscandoZona => 'Buscando tu zona…';
+
+  @override
+  String get inicioDentroZona => 'Estás dentro de una zona tarifada';
+
+  @override
+  String get inicioFueraZona => 'No estás en una zona tarifada';
+
+  @override
+  String get inicioUbicando => 'Ubicando tu teléfono…';
+
+  @override
+  String get saldoTitulo => 'Saldo';
+
+  @override
+  String saldoRecargarMonto(String monto) {
+    return 'Recargar $monto';
+  }
+
+  @override
+  String get saldoDemoAyuda => 'Modo demo: la orden se acredita sola en unos segundos, como si el banco hubiera confirmado la transferencia.';
+
+  @override
+  String get saldoEsperandoBanco => 'Te avisaremos cuando el banco confirme la transferencia.';
+
+  @override
+  String get saldoSimulandoBanco => 'Simulando la confirmación del banco…';
+
+  @override
+  String get saldoOtraRecarga => 'Hacer otra recarga';
+
+  @override
+  String get verificacionObservacionEjemplo => 'Ej.: vehículo frente al local 12-34.';
+
+  @override
+  String get verificacionSinParqueo => 'El vehículo no tiene un parqueo pagado';
+
+  @override
+  String get demoProbar => 'Probar en modo demostración';
+
+  @override
+  String get demoTitulo => 'Modo demostración';
+
+  @override
+  String demoDescripcion(String contrasena, String conductor, String controlador) {
+    return 'Servidor, NFC, GPS y cámara simulados. Los datos se pierden al salir. Contraseña de todas las cuentas: $contrasena.\n• Conductor: $conductor (María)\n• Controlador: $controlador (Carlos)';
+  }
+
+  @override
+  String get demoSalir => 'Salir del modo demo';
 }

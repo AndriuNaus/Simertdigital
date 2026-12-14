@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
@@ -10,6 +11,7 @@ import '../../modelos/parqueo.dart';
 import '../../servicios/selector_foto.dart';
 import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
+import '../../widgets/simert_ui.dart';
 import '../../widgets/vista_asincrona.dart';
 
 /// Pantallas 11 y 12 del PDF — Resultado de la verificación (`ConsultaFiscal`)
@@ -25,107 +27,134 @@ class PantallaResultadoVerificacion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData tema = Theme.of(context);
-    final AppLocalizations l = AppLocalizations.of(context);
-    final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
-    final ({Color fondo, Color texto}) par = colores.coloresPara(
-      consulta.estadoFiscal,
-    );
     final SesionParqueo? sesion = consulta.sesion;
     final bool vencido =
         consulta.estadoFiscal == EstadoSimert.vencido && sesion != null;
+    final AppLocalizations l = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.verificacionTitulo),
-        backgroundColor: par.fondo,
-        foregroundColor: par.texto,
-      ),
-      body: SafeArea(
-        top: false,
-        child: CuerpoPantalla(
-          anchoMaximo: 600,
-          children: <Widget>[
-            _Cabecera(consulta: consulta, fondo: par.fondo, texto: par.texto),
-            const SizedBox(height: 16),
-            _TarjetaVehiculo(consulta: consulta),
-            const SizedBox(height: 16),
-            if (vencido)
-              _FormularioNovedad(consulta: consulta, sesion: sesion)
-            else
-              FilledButton.icon(
-                key: const Key('boton-verificar-siguiente'),
-                onPressed: () => Navigator.of(context).pop(true),
-                icon: const Icon(Icons.nfc),
-                label: Text(l.verificacionSiguiente),
-              ),
-          ],
-        ),
+      body: LienzoSimert(
+        cabecera: _Cabecera(consulta: consulta),
+        pie: vencido
+            ? null
+            : <Widget>[
+                FilledButton.icon(
+                  key: const Key('boton-verificar-siguiente'),
+                  style: EstilosBoton.negro(context),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  icon: const Icon(Icons.contactless_outlined),
+                  label: Text(l.verificacionSiguiente),
+                ),
+              ],
+        children: <Widget>[
+          _TarjetaVehiculo(consulta: consulta),
+          const SizedBox(height: 12),
+          _SelloLectura(consulta: consulta),
+          const SizedBox(height: 16),
+          if (vencido) _FormularioNovedad(consulta: consulta, sesion: sesion!),
+        ],
       ),
     );
   }
 }
 
+/// Cabecera de color sólido según el estado (verde, naranja, rojo, negro).
 class _Cabecera extends StatelessWidget {
-  const _Cabecera({
-    required this.consulta,
-    required this.fondo,
-    required this.texto,
-  });
+  const _Cabecera({required this.consulta});
 
   final ConsultaFiscal consulta;
-  final Color fondo;
-  final Color texto;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final AppLocalizations l = AppLocalizations.of(context);
+    final SimertMarca marca = context.marca;
+    final SimertEstadoColors colores = tema.extension<SimertEstadoColors>()!;
+    final Color fondo = colores.solidoPara(consulta.estadoFiscal);
     final SesionParqueo? sesion = consulta.sesion;
+    final AppLocalizations l = AppLocalizations.of(context);
     final String detalle = switch (consulta.estadoFiscal) {
-      EstadoSimert.activo when sesion != null => l.verificacionQuedan(
-        sesion.minutosRestantes,
-        formatoHora(sesion.venceEn),
-      ),
-      EstadoSimert.enGracia when sesion != null => l.verificacionEnGracia(
-        formatoHora(sesion.venceEn),
-      ),
-      EstadoSimert.vencido when sesion != null => l.verificacionVencido(
-        formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn)),
-        formatoHora(sesion.venceEn),
-      ),
-      _ => consulta.estadoFiscal.descripcion,
+      EstadoSimert.activo when sesion != null =>
+        l.verificacionQuedan(
+          sesion.minutosRestantes,
+          formatoHora(sesion.venceEn),
+        ),
+      EstadoSimert.enGracia when sesion != null =>
+        l.verificacionEnGracia(formatoHora(sesion.venceEn)),
+      EstadoSimert.vencido when sesion != null =>
+        l.verificacionVencido(
+          formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn)),
+          formatoHora(sesion.venceEn),
+        ),
+      _ => l.verificacionSinParqueo,
     };
-    return Card(
-      color: fondo,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+    final IconData icono = switch (consulta.estadoFiscal) {
+      EstadoSimert.activo => Icons.check_rounded,
+      EstadoSimert.enGracia => Icons.hourglass_bottom_rounded,
+      EstadoSimert.vencido => Icons.schedule_rounded,
+      EstadoSimert.sinSesion => Icons.block_rounded,
+    };
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        decoration: BoxDecoration(
+          color: fondo,
+          border: Border(bottom: BorderSide(color: marca.franja, width: 5)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          8,
+          MediaQuery.paddingOf(context).top + 8,
+          20,
+          26,
+        ),
         child: Column(
           children: <Widget>[
-            Icon(
-              switch (consulta.estadoFiscal) {
-                EstadoSimert.activo => Icons.check_circle_outline,
-                EstadoSimert.enGracia => Icons.hourglass_bottom,
-                EstadoSimert.vencido => Icons.schedule,
-                EstadoSimert.sinSesion => Icons.block,
-              },
-              size: 64,
-              color: texto,
+            Row(
+              children: <Widget>[
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  color: marca.sobreCabecera,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.chevron_left, size: 28),
+                ),
+                Expanded(
+                  child: Text(
+                    l.verificacionTitulo,
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      color: marca.sobreCabecera,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: marca.sobreCabecera,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icono, size: 58, color: fondo),
+            ),
+            const SizedBox(height: 14),
             Text(
-              consulta.estadoFiscal.etiqueta.replaceAll('_', ' '),
+              consulta.estadoFiscal.textoVisible,
               key: const Key('estado-fiscal'),
+              textAlign: TextAlign.center,
               style: tema.textTheme.headlineLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: texto,
+                color: marca.sobreCabecera,
+                fontSize: 40,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               detalle,
               textAlign: TextAlign.center,
-              style: tema.textTheme.bodyLarge?.copyWith(color: texto),
+              style: tema.textTheme.bodyLarge?.copyWith(
+                color: marca.sobreCabecera,
+              ),
             ),
           ],
         ),
@@ -141,101 +170,117 @@ class _TarjetaVehiculo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData tema = Theme.of(context);
-    final AppLocalizations l = AppLocalizations.of(context);
     final SesionParqueo? sesion = consulta.sesion;
+    final AppLocalizations l = AppLocalizations.of(context);
+    final String vehiculo = <String>[
+      '${consulta.vehiculo.marca} ${consulta.vehiculo.modelo}',
+      if (consulta.vehiculo.color != null &&
+          consulta.vehiculo.color!.isNotEmpty)
+        consulta.vehiculo.color!,
+    ].join(' · ');
+    return TarjetaSimert(
+      relleno: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Center(
+            child: FittedBox(
+              child: PlacaVehiculo(placa: consulta.vehiculo.placa),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: DatoCaja(
+                  etiqueta: l.verificacionVehiculo,
+                  valor: vehiculo,
+                  sinFondo: true,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DatoCaja(
+                  etiqueta: l.verificacionZona,
+                  valor: sesion == null ? '—' : sesion.zonaCodigo,
+                  sinFondo: true,
+                ),
+              ),
+            ],
+          ),
+          if (sesion != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: DatoCaja(
+                    etiqueta: l.verificacionInicio,
+                    valor: formatoHora(sesion.inicioEn),
+                    sinFondo: true,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DatoCaja(
+                    etiqueta: l.verificacionTiempoReservado,
+                    valor: formatoDuracionCorta(
+                      Duration(minutes: sesion.maximoMinutos),
+                    ),
+                    sinFondo: true,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              sesion.tramoNombre,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.marca.textoSuave,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Sticker auténtico · lectura en 0,9 s" → cómo se encontró el vehículo.
+class _SelloLectura extends StatelessWidget {
+  const _SelloLectura({required this.consulta});
+
+  final ConsultaFiscal consulta;
+
+  @override
+  Widget build(BuildContext context) {
+    final SimertMarca marca = context.marca;
+    final AppLocalizations l = AppLocalizations.of(context);
     final String metodo = switch (consulta.consultadoPor) {
       MetodoConsulta.nfc => l.verificacionMetodoNfc,
       MetodoConsulta.codigo => l.verificacionMetodoCodigo,
       MetodoConsulta.placa => l.verificacionMetodoPlaca,
     };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: tema.colorScheme.onSurface,
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  consulta.vehiculo.placa,
-                  style: tema.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                  ),
-                ),
-              ),
+    return TarjetaSimert(
+      relleno: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            consulta.consultadoPor == MetodoConsulta.nfc
+                ? Icons.verified_user_outlined
+                : Icons.keyboard_outlined,
+            size: 20,
+            color: marca.verdeTexto,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '$metodo · ${formatoHora(consulta.consultadoEn)}',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: DatoDetalle(
-                    etiqueta: l.verificacionVehiculo,
-                    valor: consulta.vehiculo.descripcion,
-                  ),
-                ),
-                Expanded(
-                  child: DatoDetalle(
-                    etiqueta: l.verificacionZona,
-                    valor: sesion == null ? '—' : sesion.zonaCodigo,
-                  ),
-                ),
-              ],
-            ),
-            if (sesion != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: DatoDetalle(
-                      etiqueta: l.verificacionInicio,
-                      valor: formatoHora(sesion.inicioEn),
-                    ),
-                  ),
-                  Expanded(
-                    child: DatoDetalle(
-                      etiqueta: l.verificacionTiempoReservado,
-                      valor: formatoDuracion(
-                        Duration(minutes: sesion.maximoMinutos),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(sesion.tramoNombre),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.verified_outlined,
-                  size: 18,
-                  color: tema.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '$metodo · ${formatoHora(consulta.consultadoEn)}',
-                    style: tema.textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -276,15 +321,13 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
       }
     } on Object {
       if (mounted) {
-        mostrarMensaje(
-          context,
-          AppLocalizations.of(context).verificacionSinCamara,
-        );
+        mostrarMensaje(context, AppLocalizations.of(context).verificacionSinCamara);
       }
     }
   }
 
   Future<void> _registrar() async {
+    FocusScope.of(context).unfocus();
     setState(() {
       _enviando = true;
       _error = null;
@@ -314,7 +357,9 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
       if (mounted) {
         mostrarMensaje(
           context,
-          AppLocalizations.of(context).verificacionNovedadRegistradaMensaje(
+          AppLocalizations.of(
+            context,
+          ).verificacionNovedadRegistradaMensaje(
             formatoMoneda(infraccion.montoCentavos),
           ),
         );
@@ -331,9 +376,9 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final AppLocalizations l = AppLocalizations.of(context);
-    final ColorScheme esquema = tema.colorScheme;
+    final SimertMarca marca = context.marca;
     final InfraccionSugerida? sugerida = widget.consulta.infraccionSugerida;
+    final AppLocalizations l = AppLocalizations.of(context);
     final Infraccion? registrada = _registrada;
     final bool fotoPendiente =
         registrada != null && _foto != null && registrada.evidenciaUrl == null;
@@ -341,101 +386,183 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (sugerida != null)
-          Card(
-            color: esquema.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l.verificacionSancionSugerida(
-                  formatoMoneda(sugerida.montoCentavos),
-                  <String>[
-                    if (sugerida.cepo) l.verificacionCepo,
-                    if (sugerida.grua) l.verificacionGrua,
-                  ].map((medida) => ' + $medida').join(),
-                  sugerida.minutosExcedidos,
+        if (sugerida != null) ...<Widget>[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: marca.rosa,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.gavel_rounded, color: marca.sobreRosa),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l.verificacionSancionSugerida(
+                      formatoMoneda(sugerida.montoCentavos),
+                      <String>[
+                        if (sugerida.cepo) l.verificacionCepo,
+                        if (sugerida.grua) l.verificacionGrua,
+                      ].map((medida) => ' + $medida').join(),
+                      sugerida.minutosExcedidos,
+                    ),
+                    key: const Key('sancion-sugerida'),
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      color: marca.sobreRosa,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                key: const Key('sancion-sugerida'),
-                style: tema.textTheme.titleSmall?.copyWith(
-                  color: esquema.onErrorContainer,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              ],
             ),
           ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 14),
+        ],
         if (registrada == null) ...<Widget>[
+          EtiquetaCampo(l.verificacionObservacion),
           TextField(
             key: const Key('campo-observacion'),
             controller: _observacion,
             maxLength: 300,
             maxLines: 3,
-            decoration: InputDecoration(labelText: l.verificacionObservacion),
+            decoration: InputDecoration(
+              hintText: l.verificacionObservacionEjemplo,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
         ] else
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.check_circle, color: esquema.primary),
-              title: Text(
-                l.verificacionNovedadRegistrada(
-                  formatoMoneda(registrada.montoCentavos),
+          TarjetaSimert(
+            colorBorde: marca.verde,
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.check_circle, color: marca.verdeTexto),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l.verificacionNovedadRegistrada(
+                          formatoMoneda(registrada.montoCentavos),
+                        ),
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        registrada.evidenciaUrl != null
+                            ? l.verificacionConFoto
+                            : fotoPendiente
+                            ? l.verificacionFaltaFoto
+                            : l.verificacionSinFoto,
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: marca.textoSuave,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                registrada.evidenciaUrl != null
-                    ? l.verificacionConFoto
-                    : fotoPendiente
-                    ? l.verificacionFaltaFoto
-                    : l.verificacionSinFoto,
-              ),
+              ],
             ),
           ),
-        if (registrada == null || fotoPendiente)
-          OutlinedButton.icon(
-            onPressed: _enviando ? null : _tomarFoto,
-            icon: Icon(
-              _foto == null ? Icons.photo_camera_outlined : Icons.check,
-            ),
-            label: Text(
-              _foto == null
-                  ? l.verificacionAdjuntarFoto
-                  : l.verificacionFotoLista(_foto!.nombreArchivo),
-            ),
+        if (registrada == null || fotoPendiente) ...<Widget>[
+          const SizedBox(height: 10),
+          _BotonFoto(
+            foto: _foto,
+            alTocar: _enviando ? null : _tomarFoto,
           ),
+        ],
         if (_error != null) ...<Widget>[
           const SizedBox(height: 12),
-          Text(_error!, style: TextStyle(color: esquema.error)),
+          AvisoSimert(
+            icono: Icons.error_outline,
+            conBorde: true,
+            child: Text(_error!),
+          ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         if (registrada == null || fotoPendiente)
-          FilledButton.icon(
+          FilledButton(
             key: const Key('boton-registrar-novedad'),
-            style: FilledButton.styleFrom(
-              backgroundColor: esquema.error,
-              foregroundColor: esquema.onError,
-            ),
             onPressed: _enviando ? null : _registrar,
-            icon: const Icon(Icons.assignment_late_outlined),
-            label: Text(
-              fotoPendiente
-                  ? l.verificacionSubirFoto
-                  : l.verificacionRegistrarNovedad,
-            ),
+            child: _enviando
+                ? const CargandoBoton()
+                : Text(
+                    fotoPendiente
+                        ? l.verificacionSubirFoto
+                        : l.verificacionRegistrarNovedad,
+                  ),
           )
         else
           FilledButton.icon(
             key: const Key('boton-verificar-siguiente'),
+            style: EstilosBoton.negro(context),
             onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(Icons.nfc),
+            icon: const Icon(Icons.contactless_outlined),
             label: Text(l.verificacionSiguiente),
           ),
         if (registrada == null)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l.verificacionOmitir),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l.verificacionOmitir),
+            ),
           ),
       ],
+    );
+  }
+}
+
+/// Botón con borde punteado "Adjuntar foto de evidencia".
+class _BotonFoto extends StatelessWidget {
+  const _BotonFoto({required this.foto, required this.alTocar});
+
+  final FotoEvidencia? foto;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData tema = Theme.of(context);
+    final SimertMarca marca = context.marca;
+    final bool lista = foto != null;
+    final AppLocalizations l = AppLocalizations.of(context);
+    return Material(
+      color: lista ? marca.tarjeta : marca.tarjetaSuave,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: lista ? marca.verde : marca.textoSuave.withValues(alpha: 0.5),
+          width: 1.2,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: alTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                lista ? Icons.check_circle_outline : Icons.photo_camera_outlined,
+                color: lista ? marca.verdeTexto : tema.colorScheme.onSurface,
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  lista
+                      ? l.verificacionFotoLista(foto!.nombreArchivo)
+                      : l.verificacionAdjuntarFoto,
+                  style: tema.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

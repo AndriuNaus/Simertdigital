@@ -18,6 +18,27 @@ import '../servicios/lector_nfc.dart';
 import '../servicios/selector_foto.dart';
 import '../servicios/ubicacion.dart';
 
+// ------------------------------------------------------------- Modo demo
+
+/// `flutter run --dart-define=SIMERT_DEMO=true` arranca en modo demostración.
+const bool modoDemoAlCompilar = bool.fromEnvironment('SIMERT_DEMO');
+
+/// Interruptor global del modo demostración (servidor en memoria, NFC, GPS
+/// y cámara simulados). Al cambiarlo se recrea el `ProviderScope` completo.
+final ValueNotifier<bool> notificadorModoDemo = ValueNotifier<bool>(
+  modoDemoAlCompilar,
+);
+
+/// `true` dentro del `ProviderScope` del modo demo.
+final Provider<bool> modoDemoProvider = Provider<bool>((ref) => false);
+
+/// Credenciales sembradas en el servidor demo.
+abstract final class CredencialesDemo {
+  static const String conductor = '1104567890';
+  static const String controlador = '1100000001';
+  static const String contrasena = 'simert2026';
+}
+
 // ------------------------------------------------------------ Infraestructura
 
 final Provider<Dio> dioProvider = Provider<Dio>((ref) {
@@ -257,6 +278,21 @@ final FutureProvider<Pagina<Infraccion>> infraccionesProvider =
       _usuarioId(ref);
       return ref.read(apiProvider).listarInfracciones();
     });
+
+/// "Avisarme 10 min antes de vencer" (pantalla 6 del PDF). Vive en memoria
+/// mientras la app está abierta.
+class ControladorAvisoVencimiento extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void cambiar(bool valor) => state = valor;
+}
+
+final NotifierProvider<ControladorAvisoVencimiento, bool>
+avisoVencimientoProvider =
+    NotifierProvider<ControladorAvisoVencimiento, bool>(
+      ControladorAvisoVencimiento.new,
+    );
 
 // ---------------------------------------------------------------- Navegación
 

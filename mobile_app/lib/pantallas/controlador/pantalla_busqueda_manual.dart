@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
 import '../../modelos/fiscalizacion.dart';
+import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
-import '../../widgets/vista_asincrona.dart';
+import '../../widgets/simert_ui.dart';
 import 'pantalla_resultado_verificacion.dart';
 
 /// Pantalla 13 del PDF — Búsqueda manual y sin conexión
@@ -57,6 +58,7 @@ class _PantallaBusquedaManualState
       );
       return;
     }
+    FocusScope.of(context).unfocus();
     await _enviar((tipo: _tipo, valor: valor));
   }
 
@@ -75,6 +77,7 @@ class _PantallaBusquedaManualState
             placa: busqueda.tipo == _TipoBusqueda.placa ? busqueda.valor : null,
           );
       _reintento?.cancel();
+      _reintento = null;
       if (!mounted) {
         return;
       }
@@ -112,125 +115,130 @@ class _PantallaBusquedaManualState
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
+    final SimertMarca marca = context.marca;
     final ({_TipoBusqueda tipo, String valor})? pendiente = _pendiente;
+    final bool esCodigo = _tipo == _TipoBusqueda.codigo;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Búsqueda manual')),
-      body: SafeArea(
-        child: CuerpoPantalla(
-          anchoMaximo: 560,
+      body: LienzoSimert(
+        cabecera: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (pendiente != null) ...<Widget>[
-              Card(
-                color: esquema.tertiaryContainer,
-                child: ListTile(
-                  leading: Icon(
-                    Icons.cloud_off_outlined,
-                    color: esquema.onTertiaryContainer,
-                  ),
-                  title: Text(
-                    'Sin conexión con el servidor municipal',
-                    style: TextStyle(color: esquema.onTertiaryContainer),
-                  ),
+            CabeceraSimert(
+              titulo: 'Búsqueda manual',
+              color: marca.cabeceraControlador,
+              alVolver: () => Navigator.of(context).maybePop(),
+            ),
+            if (pendiente != null)
+              Container(
+                color: marca.aviso,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            Text(
-              'Si el sticker no se puede leer, ingresa el código impreso o la '
-              'placa del vehículo.',
-              style: tema.textTheme.bodyMedium?.copyWith(
-                color: esquema.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SegmentedButton<_TipoBusqueda>(
-              segments: const <ButtonSegment<_TipoBusqueda>>[
-                ButtonSegment<_TipoBusqueda>(
-                  value: _TipoBusqueda.codigo,
-                  label: Text('Código del sticker'),
-                ),
-                ButtonSegment<_TipoBusqueda>(
-                  value: _TipoBusqueda.placa,
-                  label: Text('Placa'),
-                ),
-              ],
-              selected: <_TipoBusqueda>{_tipo},
-              onSelectionChanged: (s) => setState(() {
-                _tipo = s.first;
-                _error = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('campo-busqueda'),
-              controller: _texto,
-              textCapitalization: TextCapitalization.characters,
-              onSubmitted: (_) => _consultar(),
-              decoration: InputDecoration(
-                labelText: _tipo == _TipoBusqueda.codigo
-                    ? 'Código impreso'
-                    : 'Placa',
-                hintText: _tipo == _TipoBusqueda.codigo
-                    ? 'LJ-7F3K-92QD'
-                    : 'PBA-4471',
-                errorText: _error,
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('boton-consultar'),
-              onPressed: _consultando ? null : _consultar,
-              child: _consultando
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Consultar estado'),
-            ),
-            if (pendiente != null) ...<Widget>[
-              const SizedBox(height: 20),
-              Card(
-                key: const Key('verificacion-pendiente'),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: <Widget>[
-                      Icon(Icons.sync, size: 40, color: esquema.primary),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Verificación pendiente',
-                        style: tema.textTheme.titleMedium?.copyWith(
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.cloud_off_outlined, color: marca.sobreAviso),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Sin conexión con el servidor municipal',
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          color: marca.sobreAviso,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'No pudimos confirmar el estado de ${pendiente.valor}. '
-                        'No registres una novedad hasta que vuelva la conexión.',
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Reintentando automáticamente…',
-                        style: tema.textTheme.bodySmall?.copyWith(
-                          color: esquema.onSurfaceVariant,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _consultando
-                            ? null
-                            : () => _enviar(pendiente),
-                        child: const Text('Reintentar ahora'),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ],
           ],
         ),
+        children: <Widget>[
+          Text(
+            'Si el sticker no se puede leer, ingresa el código impreso o la '
+            'placa del vehículo.',
+            style: tema.textTheme.bodyMedium?.copyWith(color: marca.textoSuave),
+          ),
+          const SizedBox(height: 14),
+          InterruptorSegmentos<_TipoBusqueda>(
+            opciones: const <({_TipoBusqueda valor, String etiqueta})>[
+              (valor: _TipoBusqueda.codigo, etiqueta: 'Código del sticker'),
+              (valor: _TipoBusqueda.placa, etiqueta: 'Placa'),
+            ],
+            seleccion: _tipo,
+            alCambiar: (tipo) => setState(() {
+              _tipo = tipo;
+              _error = null;
+            }),
+          ),
+          const SizedBox(height: 14),
+          EtiquetaCampo(esCodigo ? 'Código impreso' : 'Placa del vehículo'),
+          TextField(
+            key: const Key('campo-busqueda'),
+            controller: _texto,
+            textCapitalization: TextCapitalization.characters,
+            onSubmitted: (_) => _consultar(),
+            style: tema.textTheme.titleLarge?.copyWith(letterSpacing: 2),
+            decoration: InputDecoration(
+              hintText: esCodigo ? 'LJ-7F3K-92QD' : 'PBA-4471',
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            key: const Key('boton-consultar'),
+            style: EstilosBoton.negro(context),
+            onPressed: _consultando ? null : _consultar,
+            child: _consultando
+                ? const CargandoBoton()
+                : const Text('Consultar estado'),
+          ),
+          if (pendiente != null) ...<Widget>[
+            const SizedBox(height: 20),
+            TarjetaSimert(
+              key: const Key('verificacion-pendiente'),
+              colorBorde: marca.bordeAviso,
+              relleno: const EdgeInsets.all(20),
+              child: Column(
+                children: <Widget>[
+                  IconoCuadrado(
+                    icono: Icons.sync,
+                    tamano: 56,
+                    circular: true,
+                    fondo: marca.aviso,
+                    color: marca.sobreAviso,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Verificación pendiente',
+                    style: tema.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'No pudimos confirmar el estado de ${pendiente.valor}. '
+                    'No registres una novedad hasta que vuelva la conexión.',
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.bodyMedium?.copyWith(
+                      color: marca.textoSuave,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Reintentando automáticamente…',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _consultando ? null : () => _enviar(pendiente),
+                    child: const Text('Reintentar ahora'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

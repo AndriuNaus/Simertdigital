@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../estado/proveedores.dart';
 import '../../widgets/navegacion_adaptable.dart';
-import '../../widgets/selector_tema.dart';
-import '../pantalla_perfil.dart';
 import 'pantalla_inicio_conductor.dart';
 import 'pantalla_mi_parqueo.dart';
 import 'pantalla_mis_vehiculos.dart';
@@ -17,24 +15,13 @@ class ShellConductor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return NavegacionAdaptable(
-      titulo: 'SIMERT Digital',
       indice: ref.watch(pestanaConductorProvider),
       alSeleccionar: ref.read(pestanaConductorProvider.notifier).ir,
-      acciones: <Widget>[
-        const SelectorTema(),
-        IconButton(
-          tooltip: 'Mi cuenta',
-          icon: const Icon(Icons.account_circle_outlined),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const PantallaPerfil()),
-          ),
-        ),
-      ],
       destinos: const <DestinoNavegacion>[
         DestinoNavegacion(
           etiqueta: 'Inicio',
           icono: Icons.home_outlined,
-          iconoSeleccionado: Icons.home,
+          iconoSeleccionado: Icons.home_rounded,
           pagina: PantallaInicioConductor(),
         ),
         DestinoNavegacion(
@@ -45,8 +32,8 @@ class ShellConductor extends ConsumerWidget {
         ),
         DestinoNavegacion(
           etiqueta: 'Saldo',
-          icono: Icons.account_balance_wallet_outlined,
-          iconoSeleccionado: Icons.account_balance_wallet,
+          icono: Icons.credit_card_outlined,
+          iconoSeleccionado: Icons.credit_card,
           pagina: PantallaSaldo(),
         ),
         DestinoNavegacion(

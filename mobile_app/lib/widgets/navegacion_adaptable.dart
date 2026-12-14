@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../tema/tema_app.dart';
+
 /// Destino de la navegación principal de un rol.
 class DestinoNavegacion {
   const DestinoNavegacion({
@@ -19,24 +21,20 @@ class DestinoNavegacion {
 /// `NavigationBar` inferior en compacto (< 600 dp) y `NavigationRail`
 /// lateral desde 600 dp (extendido desde 1000 dp).
 ///
-/// El `IndexedStack` lleva una `GlobalKey` para que, al cruzar el umbral,
-/// el Element se reutilice (reparenting) y las pestañas conserven scroll,
-/// búsquedas y formularios.
+/// No hay `AppBar`: cada pestaña dibuja su propia cabecera de color, como en
+/// el diseño. El `IndexedStack` lleva una `GlobalKey` para que, al cruzar el
+/// umbral, las pestañas conserven scroll, búsquedas y formularios.
 class NavegacionAdaptable extends StatefulWidget {
   const NavegacionAdaptable({
     super.key,
-    required this.titulo,
     required this.destinos,
     required this.indice,
     required this.alSeleccionar,
-    this.acciones = const <Widget>[],
   });
 
-  final String titulo;
   final List<DestinoNavegacion> destinos;
   final int indice;
   final ValueChanged<int> alSeleccionar;
-  final List<Widget> acciones;
 
   @override
   State<NavegacionAdaptable> createState() => _NavegacionAdaptableState();
@@ -47,7 +45,7 @@ class _NavegacionAdaptableState extends State<NavegacionAdaptable> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme esquema = Theme.of(context).colorScheme;
+    final SimertMarca marca = context.marca;
     // sizeOf solo reconstruye al cambiar el tamaño (no con el teclado).
     final double ancho = MediaQuery.sizeOf(context).width;
     final bool esCompacto = ancho < 600;
@@ -62,30 +60,15 @@ class _NavegacionAdaptableState extends State<NavegacionAdaptable> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: <Widget>[
-            Icon(Icons.local_parking, color: esquema.primary),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                widget.titulo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[...widget.acciones, const SizedBox(width: 8)],
-      ),
-      body: SafeArea(
-        child: esCompacto
-            ? pila
-            : Row(
-                children: <Widget>[
-                  // Con letra al 200 % y poca altura (horizontal) el riel
-                  // puede no caber: se hace desplazable sin perder el alto.
-                  LayoutBuilder(
+      body: esCompacto
+          ? pila
+          : Row(
+              children: <Widget>[
+                // Con letra al 200 % y poca altura (horizontal) el riel
+                // puede no caber: se hace desplazable sin perder el alto.
+                SafeArea(
+                  right: false,
+                  child: LayoutBuilder(
                     builder: (context, restricciones) => SingleChildScrollView(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
@@ -112,23 +95,28 @@ class _NavegacionAdaptableState extends State<NavegacionAdaptable> {
                       ),
                     ),
                   ),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: pila),
+                ),
+                VerticalDivider(width: 1, color: marca.borde),
+                Expanded(child: pila),
+              ],
+            ),
+      bottomNavigationBar: esCompacto
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: marca.borde)),
+              ),
+              child: NavigationBar(
+                selectedIndex: widget.indice,
+                onDestinationSelected: widget.alSeleccionar,
+                destinations: <NavigationDestination>[
+                  for (final DestinoNavegacion d in widget.destinos)
+                    NavigationDestination(
+                      icon: Icon(d.icono),
+                      selectedIcon: Icon(d.iconoSeleccionado),
+                      label: d.etiqueta,
+                    ),
                 ],
               ),
-      ),
-      bottomNavigationBar: esCompacto
-          ? NavigationBar(
-              selectedIndex: widget.indice,
-              onDestinationSelected: widget.alSeleccionar,
-              destinations: <NavigationDestination>[
-                for (final DestinoNavegacion d in widget.destinos)
-                  NavigationDestination(
-                    icon: Icon(d.icono),
-                    selectedIcon: Icon(d.iconoSeleccionado),
-                    label: d.etiqueta,
-                  ),
-              ],
             )
           : null,
     );

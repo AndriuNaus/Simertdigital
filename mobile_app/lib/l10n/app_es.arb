@@ -404,5 +404,101 @@
   "idiomaIngles": "English",
   "@idiomaIngles": {
     "description": "Opción del selector de idioma. Se escribe en su propio idioma, no se traduce."
+  },
+  "inicioMiCuenta": "Mi cuenta",
+  "@inicioMiCuenta": {
+    "description": "Botón de la cabecera del inicio que abre la cuenta."
+  },
+  "inicioVerMiParqueo": "Ver mi parqueo",
+  "@inicioVerMiParqueo": {
+    "description": "Botón del inicio cuando ya hay un parqueo activo."
+  },
+  "inicioElegirVehiculo": "Elige el vehículo para parquear",
+  "@inicioElegirVehiculo": {
+    "description": "Título de la hoja para cambiar de vehículo."
+  },
+  "inicioUbicacionApagada": "Activa la ubicación para ver tu zona",
+  "@inicioUbicacionApagada": {
+    "description": "Pie del mapa del inicio sin GPS."
+  },
+  "inicioBuscandoZona": "Buscando tu zona…",
+  "@inicioBuscandoZona": {
+    "description": "Pie del mapa mientras se buscan los tramos."
+  },
+  "inicioDentroZona": "Estás dentro de una zona tarifada",
+  "@inicioDentroZona": {
+    "description": "Pie del mapa dentro de una geocerca."
+  },
+  "inicioFueraZona": "No estás en una zona tarifada",
+  "@inicioFueraZona": {
+    "description": "Pie del mapa fuera de las geocercas."
+  },
+  "inicioUbicando": "Ubicando tu teléfono…",
+  "@inicioUbicando": {
+    "description": "Pie del mapa mientras llega el GPS."
+  },
+  "saldoTitulo": "Saldo",
+  "@saldoTitulo": {
+    "description": "Título de la cabecera de la pestaña Saldo."
+  },
+  "saldoRecargarMonto": "Recargar {monto}",
+  "@saldoRecargarMonto": {
+    "description": "Botón amarillo de recarga con el monto elegido.",
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoDemoAyuda": "Modo demo: la orden se acredita sola en unos segundos, como si el banco hubiera confirmado la transferencia.",
+  "@saldoDemoAyuda": {
+    "description": "Ayuda bajo el botón de recarga en modo demostración."
+  },
+  "saldoEsperandoBanco": "Te avisaremos cuando el banco confirme la transferencia.",
+  "@saldoEsperandoBanco": {
+    "description": "Orden pendiente con el backend real."
+  },
+  "saldoSimulandoBanco": "Simulando la confirmación del banco…",
+  "@saldoSimulandoBanco": {
+    "description": "Orden pendiente en modo demostración."
+  },
+  "saldoOtraRecarga": "Hacer otra recarga",
+  "@saldoOtraRecarga": {
+    "description": "Botón tras una orden acreditada o vencida."
+  },
+  "verificacionObservacionEjemplo": "Ej.: vehículo frente al local 12-34.",
+  "@verificacionObservacionEjemplo": {
+    "description": "Ejemplo dentro del campo de observación."
+  },
+  "verificacionSinParqueo": "El vehículo no tiene un parqueo pagado",
+  "@verificacionSinParqueo": {
+    "description": "Detalle de la cabecera SIN SESIÓN."
+  },
+  "demoProbar": "Probar en modo demostración",
+  "@demoProbar": {
+    "description": "Enlace del login que activa el servidor simulado."
+  },
+  "demoTitulo": "Modo demostración",
+  "@demoTitulo": {
+    "description": "Título del aviso del modo demostración."
+  },
+  "demoDescripcion": "Servidor, NFC, GPS y cámara simulados. Los datos se pierden al salir. Contraseña de todas las cuentas: {contrasena}.\n• Conductor: {conductor} (María)\n• Controlador: {controlador} (Carlos)",
+  "@demoDescripcion": {
+    "description": "Cuentas sembradas del modo demostración.",
+    "placeholders": {
+      "contrasena": {
+        "type": "String"
+      },
+      "conductor": {
+        "type": "String"
+      },
+      "controlador": {
+        "type": "String"
+      }
+    }
+  },
+  "demoSalir": "Salir del modo demo",
+  "@demoSalir": {
+    "description": "Enlace para volver al backend real."
   }
 }

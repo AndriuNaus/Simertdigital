@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
@@ -8,8 +9,10 @@ import '../../modelos/fiscalizacion.dart';
 import '../../modelos/json.dart';
 import '../../modelos/usuario.dart';
 import '../../servicios/lector_nfc.dart';
+import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
 import '../../widgets/insignia_estado.dart';
+import '../../widgets/simert_ui.dart';
 import '../../widgets/vista_asincrona.dart';
 import 'pantalla_busqueda_manual.dart';
 import 'pantalla_resultado_verificacion.dart';
@@ -51,16 +54,14 @@ class PantallaInicioControlador extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
-    final Usuario? usuario = ref.watch(usuarioProvider);
-    final AsyncValue<ResumenFiscalizacion> resumen = ref.watch(
-      resumenFiscalizacionProvider,
-    );
+    final SimertMarca marca = context.marca;
     final AsyncValue<Pagina<Verificacion>> verificaciones = ref.watch(
       verificacionesRecientesProvider,
     );
 
-    return CuerpoPantalla(
+    return LienzoSimert(
+      cabeceraFija: false,
+      respetarInferior: false,
       alRefrescar: () async {
         ref
           ..invalidate(resumenFiscalizacionProvider)
@@ -70,41 +71,27 @@ class PantallaInicioControlador extends ConsumerWidget {
           esperarSinError(ref.read(verificacionesRecientesProvider.future)),
         ]);
       },
+      cabecera: const _CabeceraControlador(),
       children: <Widget>[
-        Text(
-          'CONTROLADOR SIMERT',
-          style: tema.textTheme.labelLarge?.copyWith(
-            color: esquema.primary,
-            letterSpacing: 1.2,
-          ),
-        ),
-        Text(
-          usuario?.nombreCompleto ?? '',
-          style: tema.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        VistaAsincrona<ResumenFiscalizacion>(
-          valor: resumen,
-          alReintentar: () => ref.invalidate(resumenFiscalizacionProvider),
-          datos: (datos) => _Resumen(resumen: datos),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          color: esquema.primaryContainer,
+        Material(
+          color: marca.amarillo,
+          borderRadius: BorderRadius.circular(22),
+          elevation: 3,
+          shadowColor: marca.amarillo.withValues(alpha: 0.5),
           child: InkWell(
             key: const Key('boton-verificar-nfc'),
+            borderRadius: BorderRadius.circular(22),
             onTap: () => verificarPorNfc(context, ref),
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
               child: Row(
                 children: <Widget>[
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: esquema.primary,
-                    foregroundColor: esquema.onPrimary,
-                    child: const Icon(Icons.nfc, size: 30),
+                  IconoCuadrado(
+                    icono: Icons.contactless_outlined,
+                    tamano: 60,
+                    circular: true,
+                    fondo: marca.negro,
+                    color: marca.amarillo,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -114,13 +101,14 @@ class PantallaInicioControlador extends ConsumerWidget {
                         Text(
                           'Verificar vehículo',
                           style: tema.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: esquema.onPrimaryContainer,
+                            color: marca.sobreAmarillo,
                           ),
                         ),
                         Text(
                           'Escanea el sticker del parabrisas',
-                          style: TextStyle(color: esquema.onPrimaryContainer),
+                          style: tema.textTheme.bodyMedium?.copyWith(
+                            color: marca.sobreAmarillo,
+                          ),
                         ),
                       ],
                     ),
@@ -133,6 +121,7 @@ class PantallaInicioControlador extends ConsumerWidget {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           key: const Key('boton-busqueda-manual'),
+          style: EstilosBoton.blanco(context),
           onPressed: () async {
             await Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -146,23 +135,22 @@ class PantallaInicioControlador extends ConsumerWidget {
           icon: const Icon(Icons.keyboard_outlined),
           label: const Text('Buscar por placa o código'),
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Últimas verificaciones',
-          style: tema.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 22),
+        const TituloSeccion(titulo: 'Últimas verificaciones'),
         VistaAsincrona<Pagina<Verificacion>>(
           valor: verificaciones,
           alReintentar: () => ref.invalidate(verificacionesRecientesProvider),
           datos: (pagina) => pagina.items.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Aún no hay verificaciones en este turno.'),
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'Aún no hay verificaciones en este turno.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: marca.textoSuave),
+                  ),
                 )
-              : Card(
+              : TarjetaSimert(
+                  relleno: const EdgeInsets.symmetric(horizontal: 14),
                   child: Column(
                     children: <Widget>[
                       for (int i = 0; i < pagina.items.length; i++) ...<Widget>[
@@ -178,88 +166,168 @@ class PantallaInicioControlador extends ConsumerWidget {
   }
 }
 
-class _Resumen extends StatelessWidget {
-  const _Resumen({required this.resumen});
-
-  final ResumenFiscalizacion resumen;
+/// Cabecera negra con nombre, turno y contadores.
+class _CabeceraControlador extends ConsumerWidget {
+  const _CabeceraControlador();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
-    final TurnoControlador? turno = resumen.turno;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text(
-          turno == null
-              ? 'Sin turno asignado · desde las ${formatoHora(resumen.desdeEn)}'
-              : 'Turno ${formatoHora(turno.inicioEn)}–${formatoHora(turno.finEn)}'
-                    ' · Sector asignado: Zona ${turno.zonaCodigo} · '
-                    '${turno.zonaNombre}',
-          style: tema.textTheme.bodyMedium?.copyWith(
-            color: tema.colorScheme.onSurfaceVariant,
-          ),
+    final SimertMarca marca = context.marca;
+    final Usuario? usuario = ref.watch(usuarioProvider);
+    final AsyncValue<ResumenFiscalizacion> resumen = ref.watch(
+      resumenFiscalizacionProvider,
+    );
+    final ResumenFiscalizacion? datos = resumen.value;
+    final TurnoControlador? turno = datos?.turno;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        decoration: BoxDecoration(
+          color: marca.cabeceraControlador,
+          border: Border(bottom: BorderSide(color: marca.franja, width: 5)),
         ),
-        const SizedBox(height: 12),
-        Row(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          MediaQuery.paddingOf(context).top + 16,
+          20,
+          20,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: _Contador(
-                etiqueta: 'Verificados',
-                valor: resumen.verificados,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: <Widget>[
+                Text(
+                  'CONTROLADOR SIMERT',
+                  style: tema.textTheme.labelMedium?.copyWith(
+                    color: marca.amarillo,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                if (turno != null)
+                  Text(
+                    'Turno ${formatoHora(turno.inicioEn)}–'
+                    '${formatoHora(turno.finEn)}',
+                    style: tema.textTheme.labelMedium?.copyWith(
+                      color: marca.sobreCabecera,
+                    ),
+                  )
+                else if (datos != null)
+                  Text(
+                    'Sin turno · desde ${formatoHora(datos.desdeEn)}',
+                    style: tema.textTheme.labelMedium?.copyWith(
+                      color: marca.sobreCabecera,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              usuario?.nombreCompleto ?? '',
+              style: tema.textTheme.headlineSmall?.copyWith(
+                color: marca.sobreCabecera,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Contador(
-                etiqueta: 'Vencidos',
-                valor: resumen.porEstado[EstadoSimert.vencido] ?? 0,
-                estado: EstadoSimert.vencido,
+            if (turno != null)
+              Text(
+                'Sector asignado: Zona ${turno.zonaCodigo} · ${turno.zonaNombre}',
+                style: tema.textTheme.bodyMedium?.copyWith(
+                  color: marca.sobreCabecera.withValues(alpha: 0.75),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Contador(
-                etiqueta: 'Sin sesión',
-                valor: resumen.porEstado[EstadoSimert.sinSesion] ?? 0,
-                estado: EstadoSimert.sinSesion,
+            const SizedBox(height: 16),
+            switch (resumen) {
+              AsyncError(:final Object error) => Text(
+                mensajeDeError(error),
+                style: TextStyle(color: marca.sobreCabecera),
               ),
-            ),
+              _ when datos == null => const Padding(
+                padding: EdgeInsets.all(8),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              _ => Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _Contador(
+                      etiqueta: 'Verificados',
+                      valor: datos!.verificados,
+                      color: marca.sobreCabecera,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Contador(
+                      etiqueta: 'Vencidos',
+                      valor: datos.porEstado[EstadoSimert.vencido] ?? 0,
+                      color: marca.sobreCabeceraSuave,
+                      enfasis: marca.mapaZona,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Contador(
+                      etiqueta: 'Sin sesión',
+                      valor: datos.porEstado[EstadoSimert.sinSesion] ?? 0,
+                      color: marca.sobreCabecera,
+                      enfasis: marca.amarillo,
+                    ),
+                  ),
+                ],
+              ),
+            },
           ],
         ),
-      ],
+      ),
     );
   }
 }
 
 class _Contador extends StatelessWidget {
-  const _Contador({required this.etiqueta, required this.valor, this.estado});
+  const _Contador({
+    required this.etiqueta,
+    required this.valor,
+    required this.color,
+    this.enfasis,
+  });
 
   final String etiqueta;
   final int valor;
-  final EstadoSimert? estado;
+  final Color color;
+  final Color? enfasis;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              '$valor',
-              style: tema.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: estado == EstadoSimert.vencido
-                    ? tema.colorScheme.error
-                    : null,
-              ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '$valor',
+            style: tema.textTheme.headlineSmall?.copyWith(
+              color: enfasis ?? color,
             ),
-            Text(etiqueta, maxLines: 2, style: tema.textTheme.labelMedium),
-          ],
-        ),
+          ),
+          Text(
+            etiqueta,
+            maxLines: 2,
+            style: tema.textTheme.labelMedium?.copyWith(
+              color: color.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -272,16 +340,34 @@ class _FilaVerificacion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(
-        verificacion.placa,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+    final ThemeData tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Text(
+            verificacion.placa,
+            style: tema.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '${verificacion.tramoNombre ?? 'Sin tramo'} · '
+              '${formatoHora(verificacion.creadaEn)}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: context.marca.textoSuave,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InsigniaEstado(estado: verificacion.estadoFiscal, densa: true),
+        ],
       ),
-      subtitle: Text(
-        '${verificacion.tramoNombre ?? 'Sin tramo'} · '
-        '${formatoHora(verificacion.creadaEn)}',
-      ),
-      trailing: InsigniaEstado(estado: verificacion.estadoFiscal, densa: true),
     );
   }
 }
@@ -304,6 +390,14 @@ class _DialogoLecturaState extends ConsumerState<_DialogoLectura> {
     _procesar();
   }
 
+  void _reintentar() {
+    setState(() {
+      _error = null;
+      _consultando = false;
+    });
+    _procesar();
+  }
+
   Future<void> _procesar() async {
     try {
       final LecturaSticker lectura = await ref
@@ -312,6 +406,7 @@ class _DialogoLecturaState extends ConsumerState<_DialogoLectura> {
       if (!mounted) {
         return;
       }
+      await vibrar();
       setState(() => _consultando = true);
       final ConsultaFiscal consulta = await ref
           .read(apiProvider)
@@ -332,29 +427,57 @@ class _DialogoLecturaState extends ConsumerState<_DialogoLectura> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData tema = Theme.of(context);
+    final SimertMarca marca = context.marca;
+    final bool conError = _error != null;
     return AlertDialog(
-      icon: const Icon(Icons.nfc, size: 40),
-      title: Text(
-        _error != null
-            ? 'No se pudo verificar'
-            : _consultando
-            ? 'Consultando estado…'
-            : 'Acerca el teléfono al parabrisas',
+      contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          PulsoSimert(
+            icono: conError
+                ? Icons.error_outline
+                : Icons.contactless_outlined,
+            tamano: 150,
+            animar: !conError,
+            colorCentro: conError ? marca.rosa : marca.amarillo,
+            colorIcono: conError ? marca.sobreRosa : marca.negro,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            conError
+                ? 'No se pudo verificar'
+                : _consultando
+                ? 'Consultando estado…'
+                : 'Acerca el teléfono al parabrisas',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _error ??
+                'Mantén la parte trasera del celular sobre el sticker NFC '
+                    'hasta sentir la vibración.',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyMedium?.copyWith(color: marca.textoSuave),
+          ),
+        ],
       ),
-      content: _error != null
-          ? Text(_error!)
-          : const Padding(
-              padding: EdgeInsets.all(8),
-              child: LinearProgressIndicator(),
-            ),
       actions: <Widget>[
         TextButton(
           onPressed: () {
             ref.read(lectorNfcProvider).cancelar();
             Navigator.of(context).pop();
           },
-          child: Text(_error != null ? 'Cerrar' : 'Cancelar'),
+          child: Text(conError ? 'Cerrar' : 'Cancelar'),
         ),
+        if (conError)
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(120, 44)),
+            onPressed: _reintentar,
+            child: const Text('Reintentar'),
+          ),
       ],
     );
   }

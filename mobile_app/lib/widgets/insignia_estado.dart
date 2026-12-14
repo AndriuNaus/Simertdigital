@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import '../modelos/estado_simert.dart';
 import '../tema/tema_app.dart';
 
-/// Insignia semántica de estado del SIMERT.
+/// Insignia semántica de estado del SIMERT (ACTIVO, VENCIDO, SIN SESIÓN…).
 ///
-/// Fondo y texto salen de [SimertEstadoColors]; la tipografía, de
-/// `Theme.of(context).textTheme`. El par de colores cumple WCAG AA.
+/// Fondo y texto salen de [SimertEstadoColors]; el par cumple WCAG AA.
 class InsigniaEstado extends StatelessWidget {
   const InsigniaEstado({super.key, required this.estado, this.densa = false});
 
@@ -23,23 +22,22 @@ class InsigniaEstado extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: densa ? 8 : 10,
+        horizontal: densa ? 9 : 12,
         vertical: densa ? 3 : 5,
       ),
       decoration: BoxDecoration(
         color: par.fondo,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: par.texto.withValues(alpha: 0.35)),
       ),
       child: Text(
-        estado.etiqueta,
+        estado.textoVisible,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: (densa ? tema.textTheme.labelSmall : tema.textTheme.labelMedium)
             ?.copyWith(
               color: par.texto,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+              letterSpacing: 0.5,
             ),
       ),
     );

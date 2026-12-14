@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../estado/proveedores.dart';
 import '../../modelos/vehiculo.dart';
-import '../../widgets/etiqueta_suave.dart';
+import '../../tema/tema_app.dart';
+import '../../widgets/simert_ui.dart';
 import '../../widgets/vista_asincrona.dart';
 import 'pantalla_vincular_vehiculo.dart';
 
 /// Pantalla 9 del PDF — Mis vehículos (`GET /vehiculos`).
 ///
 /// "Revocar" y "Reemplazar sticker" no están al alcance del conductor: el
-/// `DELETE /vehiculos/{id}/nfc` es solo de administración. "Principal" no
-/// existe en el contrato; aquí se marca el vehículo elegido para parquear,
-/// que vive solo en la app.
+/// `DELETE /vehiculos/{id}/nfc` es solo de administración. "Principal" es el
+/// vehículo elegido para parquear, que vive solo en la app.
 class PantallaMisVehiculos extends ConsumerWidget {
   const PantallaMisVehiculos({super.key});
 
@@ -24,53 +24,43 @@ class PantallaMisVehiculos extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
     final AsyncValue<List<Vehiculo>> vehiculos = ref.watch(vehiculosProvider);
     final Vehiculo? seleccionado = ref.watch(vehiculoSeleccionadoProvider);
 
-    return CuerpoPantalla(
+    return LienzoSimert(
+      cabeceraFija: false,
+      respetarInferior: false,
       alRefrescar: () async {
         ref.invalidate(vehiculosProvider);
         await esperarSinError(ref.read(vehiculosProvider.future));
       },
+      cabecera: CabeceraSimert(
+        titulo: 'Mis vehículos',
+        acciones: <Widget>[
+          BotonCabecera(
+            icono: Icons.add,
+            tooltip: 'Registrar vehículo',
+            alPresionar: () => _agregar(context),
+          ),
+        ],
+      ),
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                'Mis vehículos',
-                style: tema.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            IconButton.filled(
-              tooltip: 'Registrar vehículo',
-              onPressed: () => _agregar(context),
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         VistaAsincrona<List<Vehiculo>>(
           valor: vehiculos,
           alReintentar: () => ref.invalidate(vehiculosProvider),
           datos: (lista) => lista.isEmpty
-              ? Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        const Text('Aún no registras ningún vehículo.'),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: () => _agregar(context),
-                          child: const Text('Registrar mi vehículo'),
-                        ),
-                      ],
-                    ),
+              ? TarjetaSimert(
+                  relleno: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const Text('Aún no registras ningún vehículo.'),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => _agregar(context),
+                        child: const Text('Registrar mi vehículo'),
+                      ),
+                    ],
                   ),
                 )
               : Column(
@@ -79,35 +69,19 @@ class PantallaMisVehiculos extends ConsumerWidget {
                     for (final Vehiculo vehiculo in lista) ...<Widget>[
                       _TarjetaVehiculo(
                         vehiculo: vehiculo,
-                        seleccionado: vehiculo.id == seleccionado?.id,
+                        principal: vehiculo.id == seleccionado?.id,
                       ),
                       const SizedBox(height: 12),
                     ],
                   ],
                 ),
         ),
-        Card(
-          color: esquema.tertiaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(Icons.info_outline, color: esquema.onTertiaryContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '¿Se despegó o dañó tu sticker? Solo la Dirección de '
-                    'Tránsito puede revocarlo para que nadie lo use. Acércate '
-                    'con tu matrícula y te entregarán uno nuevo para '
-                    'vincularlo aquí.',
-                    style: tema.textTheme.bodyMedium?.copyWith(
-                      color: esquema.onTertiaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        const AvisoSimert(
+          icono: Icons.info_outline,
+          child: Text(
+            '¿Se despegó o dañó tu sticker? Solo la Dirección de Tránsito '
+            'puede revocarlo para que nadie lo use. Acércate con tu matrícula '
+            'y te entregarán uno nuevo para vincularlo aquí.',
           ),
         ),
       ],
@@ -116,103 +90,154 @@ class PantallaMisVehiculos extends ConsumerWidget {
 }
 
 class _TarjetaVehiculo extends ConsumerWidget {
-  const _TarjetaVehiculo({required this.vehiculo, required this.seleccionado});
+  const _TarjetaVehiculo({required this.vehiculo, required this.principal});
 
   final Vehiculo vehiculo;
-  final bool seleccionado;
+  final bool principal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
+    final SimertMarca marca = context.marca;
     final NfcVinculo? nfc = vehiculo.nfc;
+    final bool activo = nfc?.activo ?? false;
 
-    return Card(
-      shape: seleccionado
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: esquema.primary, width: 2),
-            )
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.spaceBetween,
-              children: <Widget>[
-                Column(
+    return TarjetaSimert(
+      destacada: principal,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              IconoCuadrado(
+                icono: Icons.directions_car_filled_outlined,
+                fondo: activo ? null : marca.tarjetaSuave,
+                color: activo ? null : marca.textoSuave,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
                       vehiculo.placa,
                       style: tema.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
                         letterSpacing: 1,
                       ),
                     ),
-                    Text(vehiculo.descripcion),
-                  ],
-                ),
-                if (seleccionado)
-                  const EtiquetaSuave(
-                    icono: Icons.local_parking,
-                    texto: 'Para parquear',
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Icon(
-                  nfc?.activo ?? false ? Icons.verified_outlined : Icons.nfc,
-                  color: nfc?.activo ?? false ? esquema.primary : esquema.error,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    nfc == null
-                        ? 'Sin sticker vinculado'
-                        : nfc.activo
-                        ? 'Sticker NFC · Activo\nCódigo impreso: ${nfc.codigoImpreso}'
-                        : 'Sticker revocado'
-                              '${nfc.motivoRevocacion == null ? '' : ': ${nfc.motivoRevocacion}'}',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.end,
-              children: <Widget>[
-                if (!(nfc?.activo ?? false))
-                  FilledButton.tonalIcon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PantallaVincularVehiculo(
-                          vehiculoExistente: vehiculo,
-                        ),
+                    Text(
+                      activo
+                          ? vehiculo.descripcion
+                          : '${vehiculo.marca} ${vehiculo.modelo} · '
+                                '${nfc == null ? 'Sin sticker' : 'Sticker revocado'}',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: marca.textoSuave,
                       ),
                     ),
-                    icon: const Icon(Icons.nfc),
-                    label: const Text('Vincular sticker'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _Pildora(
+                texto: principal
+                    ? 'Principal'
+                    : activo
+                    ? 'Activo'
+                    : 'Inactivo',
+                resaltada: principal,
+              ),
+            ],
+          ),
+          if (activo) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: marca.tarjetaSuave,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.verified_user_outlined, color: marca.verdeTexto),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Sticker NFC seguro · Activo',
+                          style: tema.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Código impreso: ${nfc!.codigoImpreso}',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: marca.textoSuave,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                if (!seleccionado && vehiculo.tieneStickerActivo)
-                  OutlinedButton(
-                    onPressed: () => ref
-                        .read(vehiculoElegidoProvider.notifier)
-                        .seleccionar(vehiculo.id),
-                    child: const Text('Usar para parquear'),
-                  ),
-              ],
+                ],
+              ),
+            ),
+          ] else if (nfc?.motivoRevocacion != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              'Motivo: ${nfc!.motivoRevocacion}',
+              style: tema.textTheme.bodySmall?.copyWith(color: marca.textoSuave),
             ),
           ],
+          if (!activo || !principal) ...<Widget>[
+            const SizedBox(height: 12),
+            if (!activo)
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PantallaVincularVehiculo(vehiculoExistente: vehiculo),
+                  ),
+                ),
+                icon: const Icon(Icons.contactless_outlined),
+                label: const Text('Vincular sticker nuevo'),
+              )
+            else
+              OutlinedButton(
+                style: EstilosBoton.blanco(context),
+                onPressed: () => ref
+                    .read(vehiculoElegidoProvider.notifier)
+                    .seleccionar(vehiculo.id),
+                child: const Text('Usar para parquear'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Pildora extends StatelessWidget {
+  const _Pildora({required this.texto, required this.resaltada});
+
+  final String texto;
+  final bool resaltada;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData tema = Theme.of(context);
+    final SimertMarca marca = context.marca;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: resaltada ? marca.rosa : marca.tarjetaSuave,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        texto,
+        style: tema.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: resaltada ? marca.sobreRosa : marca.textoSuave,
         ),
       ),
     );

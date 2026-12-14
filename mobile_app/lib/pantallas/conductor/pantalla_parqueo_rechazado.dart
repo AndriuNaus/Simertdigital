@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
 import '../../modelos/catalogo.dart';
+import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
+import '../../widgets/simert_ui.dart';
 import '../../widgets/vista_asincrona.dart';
 import 'pantalla_iniciar_parqueo.dart';
 
@@ -43,8 +45,8 @@ class PantallaParqueoRechazado extends ConsumerWidget {
   IconData get _icono => switch (error.codigo) {
     'FUERA_DE_GEOCERCA' => Icons.wrong_location_outlined,
     'GPS_IMPRECISO' => Icons.gps_not_fixed,
-    'SALDO_INSUFICIENTE' => Icons.money_off_outlined,
-    'VEHICULO_SIN_NFC' => Icons.nfc,
+    'SALDO_INSUFICIENTE' => Icons.account_balance_wallet_outlined,
+    'VEHICULO_SIN_NFC' => Icons.contactless_outlined,
     _ => Icons.timer_outlined,
   };
 
@@ -60,146 +62,147 @@ class PantallaParqueoRechazado extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
+    final SimertMarca marca = context.marca;
     final Object? distancia = error.detalle['distancia_m'];
     final Object? requerido = error.detalle['requerido_centavos'];
+    final bool fueraDeZona = error.codigo == 'FUERA_DE_GEOCERCA';
+
+    final Widget accionPrincipal = switch (error.codigo) {
+      'SALDO_INSUFICIENTE' => FilledButton.icon(
+        onPressed: () =>
+            irAPestanaConductor(context, ref, PestanaConductor.saldo),
+        icon: const Icon(Icons.add_card),
+        label: const Text('Recargar saldo'),
+      ),
+      'SESION_ACTIVA_EXISTENTE' => FilledButton.icon(
+        onPressed: () {
+          ref.invalidate(parqueoActivoProvider);
+          irAPestanaConductor(context, ref, PestanaConductor.parqueo);
+        },
+        icon: const Icon(Icons.timer_outlined),
+        label: const Text('Ver mi parqueo'),
+      ),
+      'VEHICULO_SIN_NFC' => FilledButton.icon(
+        onPressed: () =>
+            irAPestanaConductor(context, ref, PestanaConductor.vehiculos),
+        icon: const Icon(Icons.directions_car_outlined),
+        label: const Text('Ver mis vehículos'),
+      ),
+      _ => FilledButton(
+        onPressed: () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => PantallaIniciarParqueo(vehiculoId: vehiculoId),
+          ),
+        ),
+        child: const Text('Volver a intentar'),
+      ),
+    };
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Cerrar',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
+      body: LienzoSimert(
+        cabecera: Padding(
+          padding: EdgeInsets.fromLTRB(
+            8,
+            MediaQuery.paddingOf(context).top + 8,
+            8,
+            0,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              tooltip: 'Cerrar',
+              icon: const Icon(Icons.close, size: 28),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: CuerpoPantalla(
-          anchoMaximo: 560,
-          children: <Widget>[
-            Center(
-              child: CircleAvatar(
-                radius: 44,
-                backgroundColor: esquema.errorContainer,
-                foregroundColor: esquema.onErrorContainer,
-                child: Icon(_icono, size: 40),
-              ),
+        pie: <Widget>[
+          accionPrincipal,
+          Center(
+            child: TextButton(
+              onPressed: () => _verZonas(context),
+              child: const Text('Ver mapa de zonas'),
             ),
-            const SizedBox(height: 16),
-            Text(
-              _titulo,
-              textAlign: TextAlign.center,
-              style: tema.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          ),
+        ],
+        children: <Widget>[
+          Center(
+            child: IconoCuadrado(icono: _icono, tamano: 104, circular: true),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            _titulo,
+            textAlign: TextAlign.center,
+            style: tema.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            error.mensaje,
+            key: const Key('mensaje-rechazo'),
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyLarge?.copyWith(color: marca.textoSuave),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'No se realizó ningún cobro y tu saldo se conserva.',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: marca.textoSuave,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 8),
-            Text(
-              error.mensaje,
-              key: const Key('mensaje-rechazo'),
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'No se realizó ningún cobro y tu saldo se conserva.',
-              textAlign: TextAlign.center,
-              style: tema.textTheme.bodyMedium?.copyWith(
-                color: esquema.onSurfaceVariant,
-              ),
-            ),
-            if (distancia is num || requerido is num) ...<Widget>[
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: <Widget>[
-                      if (distancia is num)
-                        Expanded(
-                          child: DatoDetalle(
+          ),
+          if (fueraDeZona || distancia is num || requerido is num) ...<Widget>[
+            const SizedBox(height: 18),
+            TarjetaSimert(
+              relleno: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (fueraDeZona) const MapaZonaSimert(dentro: false),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      children: <Widget>[
+                        if (distancia is num)
+                          FilaValor(
                             etiqueta: 'Tramo más cercano',
                             valor: 'a ${distancia.round()} m (máx. 15 m)',
                           ),
-                        ),
-                      if (requerido is num)
-                        Expanded(
-                          child: DatoDetalle(
+                        if (requerido is num)
+                          FilaValor(
                             etiqueta: 'Se requiere',
                             valor: formatoMoneda(requerido.toInt()),
                           ),
-                        ),
-                    ],
+                        if (distancia is! num && requerido is! num)
+                          FilaValor(
+                            etiqueta: 'Tramo más cercano',
+                            valor: 'fuera del margen',
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-            const SizedBox(height: 20),
-            Text(
-              'OTROS MOTIVOS DE RECHAZO',
-              style: tema.textTheme.labelMedium?.copyWith(
-                color: esquema.onSurfaceVariant,
-                letterSpacing: 1,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final MapEntry<String, String> motivo in _motivos.entries)
-                  Chip(
-                    label: Text(motivo.value),
-                    backgroundColor: motivo.key == error.codigo
-                        ? esquema.errorContainer
-                        : null,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (error.codigo == 'SALDO_INSUFICIENTE')
-              FilledButton.icon(
-                onPressed: () =>
-                    irAPestanaConductor(context, ref, PestanaConductor.saldo),
-                icon: const Icon(Icons.add_card),
-                label: const Text('Recargar saldo'),
-              )
-            else if (error.codigo == 'SESION_ACTIVA_EXISTENTE')
-              FilledButton.icon(
-                onPressed: () {
-                  ref.invalidate(parqueoActivoProvider);
-                  irAPestanaConductor(context, ref, PestanaConductor.parqueo);
-                },
-                icon: const Icon(Icons.timer_outlined),
-                label: const Text('Ver mi parqueo'),
-              )
-            else if (error.codigo == 'VEHICULO_SIN_NFC')
-              FilledButton.icon(
-                onPressed: () => irAPestanaConductor(
-                  context,
-                  ref,
-                  PestanaConductor.vehiculos,
-                ),
-                icon: const Icon(Icons.directions_car_outlined),
-                label: const Text('Ver mis vehículos'),
-              )
-            else
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PantallaIniciarParqueo(vehiculoId: vehiculoId),
-                  ),
-                ),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Volver a intentar'),
-              ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => _verZonas(context),
-              child: const Text('Ver zonas y tramos'),
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+          const TituloSeccion(
+            titulo: 'Otros motivos de rechazo',
+            mayusculas: true,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final MapEntry<String, String> motivo in _motivos.entries)
+                if (motivo.key != error.codigo)
+                  Chip(
+                    label: Text(motivo.value),
+                    visualDensity: VisualDensity.compact,
+                  ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -220,8 +223,10 @@ class _ListaZonas extends ConsumerWidget {
         alReintentar: () => ref.invalidate(zonasProvider),
         datos: (lista) => ListView(
           controller: scroll,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: <Widget>[
+            const MapaZonaSimert(dentro: true, etiqueta: 'Zonas SIMERT'),
+            const SizedBox(height: 16),
             for (final Zona zona in lista) _GrupoZona(zona: zona),
           ],
         ),
@@ -252,7 +257,11 @@ class _GrupoZona extends ConsumerWidget {
         ),
         Text(
           '${formatoMoneda(zona.tarifaHoraCentavos)}/hora · máximo '
-          '${formatoDuracion(Duration(minutes: zona.maximoMinutos))}',
+          '${formatoDuracionCorta(Duration(minutes: zona.maximoMinutos))} · '
+          '${zona.graciaMinutos} min de gracia',
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: context.marca.textoSuave,
+          ),
         ),
         VistaAsincrona<List<Tramo>>(
           valor: tramos,
@@ -261,7 +270,11 @@ class _GrupoZona extends ConsumerWidget {
               for (final Tramo tramo in lista)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.place_outlined),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.place_outlined,
+                    color: context.marca.rojo,
+                  ),
                   title: Text(tramo.nombre),
                   subtitle: Text('${tramo.capacidadCajones} cajones'),
                 ),

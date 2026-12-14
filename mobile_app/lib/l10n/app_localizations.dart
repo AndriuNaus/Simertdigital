@@ -720,6 +720,126 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'English'**
   String get idiomaIngles;
+
+  /// Botón de la cabecera del inicio que abre la cuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi cuenta'**
+  String get inicioMiCuenta;
+
+  /// Botón del inicio cuando ya hay un parqueo activo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver mi parqueo'**
+  String get inicioVerMiParqueo;
+
+  /// Título de la hoja para cambiar de vehículo.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige el vehículo para parquear'**
+  String get inicioElegirVehiculo;
+
+  /// Pie del mapa del inicio sin GPS.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa la ubicación para ver tu zona'**
+  String get inicioUbicacionApagada;
+
+  /// Pie del mapa mientras se buscan los tramos.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscando tu zona…'**
+  String get inicioBuscandoZona;
+
+  /// Pie del mapa dentro de una geocerca.
+  ///
+  /// In es, this message translates to:
+  /// **'Estás dentro de una zona tarifada'**
+  String get inicioDentroZona;
+
+  /// Pie del mapa fuera de las geocercas.
+  ///
+  /// In es, this message translates to:
+  /// **'No estás en una zona tarifada'**
+  String get inicioFueraZona;
+
+  /// Pie del mapa mientras llega el GPS.
+  ///
+  /// In es, this message translates to:
+  /// **'Ubicando tu teléfono…'**
+  String get inicioUbicando;
+
+  /// Título de la cabecera de la pestaña Saldo.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo'**
+  String get saldoTitulo;
+
+  /// Botón amarillo de recarga con el monto elegido.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargar {monto}'**
+  String saldoRecargarMonto(String monto);
+
+  /// Ayuda bajo el botón de recarga en modo demostración.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo demo: la orden se acredita sola en unos segundos, como si el banco hubiera confirmado la transferencia.'**
+  String get saldoDemoAyuda;
+
+  /// Orden pendiente con el backend real.
+  ///
+  /// In es, this message translates to:
+  /// **'Te avisaremos cuando el banco confirme la transferencia.'**
+  String get saldoEsperandoBanco;
+
+  /// Orden pendiente en modo demostración.
+  ///
+  /// In es, this message translates to:
+  /// **'Simulando la confirmación del banco…'**
+  String get saldoSimulandoBanco;
+
+  /// Botón tras una orden acreditada o vencida.
+  ///
+  /// In es, this message translates to:
+  /// **'Hacer otra recarga'**
+  String get saldoOtraRecarga;
+
+  /// Ejemplo dentro del campo de observación.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej.: vehículo frente al local 12-34.'**
+  String get verificacionObservacionEjemplo;
+
+  /// Detalle de la cabecera SIN SESIÓN.
+  ///
+  /// In es, this message translates to:
+  /// **'El vehículo no tiene un parqueo pagado'**
+  String get verificacionSinParqueo;
+
+  /// Enlace del login que activa el servidor simulado.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar en modo demostración'**
+  String get demoProbar;
+
+  /// Título del aviso del modo demostración.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo demostración'**
+  String get demoTitulo;
+
+  /// Cuentas sembradas del modo demostración.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor, NFC, GPS y cámara simulados. Los datos se pierden al salir. Contraseña de todas las cuentas: {contrasena}.\n• Conductor: {conductor} (María)\n• Controlador: {controlador} (Carlos)'**
+  String demoDescripcion(String contrasena, String conductor, String controlador);
+
+  /// Enlace para volver al backend real.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir del modo demo'**
+  String get demoSalir;
 }
 
 class _AppLocalizationsDelegate

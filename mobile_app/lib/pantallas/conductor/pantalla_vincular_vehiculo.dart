@@ -5,8 +5,9 @@ import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
 import '../../modelos/vehiculo.dart';
 import '../../servicios/lector_nfc.dart';
+import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
-import '../../widgets/vista_asincrona.dart';
+import '../../widgets/simert_ui.dart';
 
 /// Pantalla 2 del PDF — Vincular vehículo (RF-01).
 ///
@@ -58,6 +59,7 @@ class _PantallaVincularVehiculoState
     if (_formulario.currentState?.validate() != true) {
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() {
       _trabajando = true;
       _error = null;
@@ -98,6 +100,7 @@ class _PantallaVincularVehiculoState
       final LecturaSticker lectura = await ref
           .read(lectorNfcProvider)
           .leerSticker();
+      await vibrar();
       final String? codigo = lectura.codigoImpreso;
       if (codigo == null) {
         throw const ErrorNfc(
@@ -133,229 +136,290 @@ class _PantallaVincularVehiculoState
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
-    final ColorScheme esquema = tema.colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Vincular vehículo')),
-      body: SafeArea(
-        child: CuerpoPantalla(
-          anchoMaximo: 560,
+    final SimertMarca marca = context.marca;
+    return PantallaSimert(
+      cabecera: CabeceraSimert(
+        titulo: 'Vincular vehículo',
+        alVolver: () => Navigator.of(context).maybePop(),
+      ),
+      pie: <Widget>[
+        switch (_paso) {
+          1 => FilledButton(
+            key: const Key('boton-registrar-vehiculo'),
+            onPressed: _trabajando ? null : _registrarVehiculo,
+            child: _trabajando
+                ? const CargandoBoton()
+                : const Text('Continuar'),
+          ),
+          2 => FilledButton.icon(
+            key: const Key('boton-escanear-sticker'),
+            onPressed: _trabajando ? null : _escanear,
+            icon: const Icon(Icons.contactless_outlined),
+            label: Text(_trabajando ? 'Leyendo sticker…' : 'Escanear sticker'),
+          ),
+          _ => FilledButton(
+            onPressed: () =>
+                irAPestanaConductor(context, ref, PestanaConductor.inicio),
+            child: const Text('Ir al inicio'),
+          ),
+        },
+      ],
+      children: <Widget>[
+        Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                for (int i = 1; i <= 3; i++) ...<Widget>[
-                  if (i > 1) const SizedBox(width: 6),
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: i <= _paso ? 1 : 0,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+            for (int i = 1; i <= 3; i++) ...<Widget>[
+              if (i > 1) const SizedBox(width: 8),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i <= _paso ? marca.rojo : marca.borde,
+                    borderRadius: BorderRadius.circular(3),
                   ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              switch (_paso) {
-                1 => 'Paso 1 de 3 · Datos del vehículo',
-                2 => 'Paso 2 de 3 · Registra tu sticker',
-                _ => 'Paso 3 de 3 · Listo',
-              },
-              style: tema.textTheme.labelLarge?.copyWith(
-                color: esquema.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_paso == 1) _formularioVehiculo(),
-            if (_paso == 2) _pasoSticker(tema),
-            if (_paso == 3) _pasoListo(tema),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                key: const Key('error-vincular'),
-                style: TextStyle(color: esquema.error),
+                ),
               ),
             ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          switch (_paso) {
+            1 => 'Paso 1 de 3 · Datos del vehículo',
+            2 => 'Paso 2 de 3 · Registra tu sticker',
+            _ => 'Paso 3 de 3 · Listo',
+          },
+          style: tema.textTheme.bodyMedium?.copyWith(color: marca.textoSuave),
+        ),
+        const SizedBox(height: 16),
+        if (_paso == 1) _formularioVehiculo(),
+        if (_paso == 2) _pasoSticker(tema, marca),
+        if (_paso == 3) _pasoListo(tema, marca),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 14),
+          AvisoSimert(
+            icono: Icons.error_outline,
+            conBorde: true,
+            child: Text(_error!, key: const Key('error-vincular')),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _formularioVehiculo() {
+    return TarjetaSimert(
+      child: Form(
+        key: _formulario,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const EtiquetaCampo('Placa del vehículo'),
+            TextFormField(
+              key: const Key('campo-placa'),
+              controller: _placa,
+              textCapitalization: TextCapitalization.characters,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                letterSpacing: 2,
+              ),
+              decoration: const InputDecoration(hintText: 'ABC-1234'),
+              validator: (v) => normalizarPlaca(v ?? '') == null
+                  ? 'Formato ABC-1234 (ABC-123 para motos).'
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const EtiquetaCampo('Marca'),
+                      TextFormField(
+                        key: const Key('campo-marca'),
+                        controller: _marca,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          hintText: 'Chevrolet',
+                        ),
+                        validator: (v) =>
+                            (v ?? '').trim().isEmpty ? 'Obligatorio' : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const EtiquetaCampo('Modelo'),
+                      TextFormField(
+                        key: const Key('campo-modelo'),
+                        controller: _modelo,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(hintText: 'Aveo'),
+                        validator: (v) =>
+                            (v ?? '').trim().isEmpty ? 'Obligatorio' : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const EtiquetaCampo('Año (opcional)'),
+                      TextFormField(
+                        controller: _anio,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(hintText: '2019'),
+                        validator: (v) {
+                          if ((v ?? '').trim().isEmpty) {
+                            return null;
+                          }
+                          final int? anio = int.tryParse(v!.trim());
+                          return anio == null || anio < 1950 || anio > 2100
+                              ? 'Año no válido'
+                              : null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const EtiquetaCampo('Color'),
+                      TextFormField(
+                        controller: _color,
+                        maxLength: 30,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Plateado',
+                          counterText: '',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _formularioVehiculo() {
-    return Form(
-      key: _formulario,
+  Widget _pasoSticker(ThemeData tema, SimertMarca marca) {
+    final Vehiculo vehiculo = _vehiculo!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        TarjetaSimert(
+          child: Row(
+            children: <Widget>[
+              const IconoCuadrado(icono: Icons.directions_car_filled_outlined),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      vehiculo.placa,
+                      style: tema.textTheme.titleLarge?.copyWith(
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    Text(
+                      vehiculo.descripcion,
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: marca.textoSuave,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        TarjetaSimert(
+          relleno: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+          child: Column(
+            children: <Widget>[
+              PulsoSimert(
+                icono: Icons.phonelink_ring_outlined,
+                tamano: 150,
+                bordePunteado: !_trabajando,
+                animar: _trabajando,
+                colorIcono: marca.rojo,
+              ),
+              const SizedBox(height: 18),
+              Text(
+                _trabajando
+                    ? 'Leyendo sticker…'
+                    : 'Acerca tu teléfono al sticker',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'El sticker NFC va pegado en el parabrisas. Es el '
+                'identificador único de tu auto y se escanea solo esta vez.',
+                textAlign: TextAlign.center,
+                style: tema.textTheme.bodyMedium?.copyWith(
+                  color: marca.textoSuave,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pasoListo(ThemeData tema, SimertMarca marca) {
+    return TarjetaSimert(
+      relleno: const EdgeInsets.fromLTRB(20, 28, 20, 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          TextFormField(
-            key: const Key('campo-placa'),
-            controller: _placa,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-              labelText: 'Placa del vehículo',
-              hintText: 'ABC-1234',
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: marca.verde,
+              shape: BoxShape.circle,
             ),
-            validator: (v) => normalizarPlaca(v ?? '') == null
-                ? 'Formato ABC-1234 (ABC-123 para motos).'
-                : null,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: TextFormField(
-                  key: const Key('campo-marca'),
-                  controller: _marca,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Marca'),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Obligatorio' : null,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  key: const Key('campo-modelo'),
-                  controller: _modelo,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Modelo'),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Obligatorio' : null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: TextFormField(
-                  controller: _anio,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Año (opcional)',
-                  ),
-                  validator: (v) {
-                    if ((v ?? '').trim().isEmpty) {
-                      return null;
-                    }
-                    final int? anio = int.tryParse(v!.trim());
-                    return anio == null || anio < 1950 || anio > 2100
-                        ? 'Año no válido'
-                        : null;
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _color,
-                  maxLength: 30,
-                  decoration: const InputDecoration(
-                    labelText: 'Color (opcional)',
-                  ),
-                ),
-              ),
-            ],
+            child: Icon(Icons.check_rounded, size: 60, color: marca.sobreVerde),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('boton-registrar-vehiculo'),
-            onPressed: _trabajando ? null : _registrarVehiculo,
-            child: const Text('Continuar'),
+          Text(
+            '¡Vehículo vinculado!',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 12),
+          PlacaVehiculo(placa: _vehiculo!.placa),
+          const SizedBox(height: 12),
+          Text(
+            'Sticker ${_vinculo!.codigoImpreso} activo.\n'
+            'Desde ahora parqueas solo con tu ubicación, sin volver a '
+            'escanear.',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodyMedium?.copyWith(color: marca.textoSuave),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _pasoSticker(ThemeData tema) {
-    final ColorScheme esquema = tema.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.directions_car_outlined),
-            title: Text(_vehiculo!.placa),
-            subtitle: Text(_vehiculo!.descripcion),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: esquema.primaryContainer,
-                  foregroundColor: esquema.onPrimaryContainer,
-                  child: _trabajando
-                      ? const CircularProgressIndicator()
-                      : const Icon(Icons.nfc, size: 44),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _trabajando
-                      ? 'Leyendo sticker…'
-                      : 'Acerca tu teléfono al sticker',
-                  textAlign: TextAlign.center,
-                  style: tema.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'El sticker NFC va pegado en el parabrisas. Es el '
-                  'identificador único de tu auto y se escanea solo esta vez.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          key: const Key('boton-escanear-sticker'),
-          onPressed: _trabajando ? null : _escanear,
-          icon: const Icon(Icons.nfc),
-          label: const Text('Escanear sticker'),
-        ),
-      ],
-    );
-  }
-
-  Widget _pasoListo(ThemeData tema) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Icon(Icons.check_circle, size: 72, color: tema.colorScheme.primary),
-        const SizedBox(height: 12),
-        Text(
-          '¡Vehículo vinculado!',
-          textAlign: TextAlign.center,
-          style: tema.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '${_vehiculo!.placa} · sticker ${_vinculo!.codigoImpreso}.\n'
-          'Desde ahora parqueas solo con tu ubicación, sin volver a escanear.',
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: () =>
-              irAPestanaConductor(context, ref, PestanaConductor.inicio),
-          child: const Text('Ir al inicio'),
-        ),
-      ],
     );
   }
 }

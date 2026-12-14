@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
 import '../../estado/proveedores.dart';
-import '../../widgets/vista_asincrona.dart';
+import '../../widgets/simert_ui.dart';
 
 /// Registro de conductor (`POST /auth/registro`). Crea la cuenta y su
 /// billetera con saldo 0; luego la app pide registrar el vehículo (RF-01).
@@ -75,14 +75,27 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme esquema = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Crear cuenta')),
-      body: SafeArea(
-        child: Form(
-          key: _formulario,
-          child: CuerpoPantalla(
-            anchoMaximo: 480,
-            children: <Widget>[
+    return PantallaSimert(
+      cabecera: CabeceraSimert(
+        titulo: 'Crear cuenta',
+        subtitulo: 'Conductor · SIMERT Digital',
+        alVolver: () => Navigator.of(context).maybePop(),
+      ),
+      pie: <Widget>[
+        FilledButton(
+          onPressed: _enviando ? null : _registrar,
+          child: _enviando
+              ? const CargandoBoton()
+              : const Text('Crear cuenta'),
+        ),
+      ],
+      children: <Widget>[
+        TarjetaSimert(
+          child: Form(
+            key: _formulario,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
               TextFormField(
                 controller: _identificacion,
                 keyboardType: TextInputType.number,
@@ -151,15 +164,11 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
                 const SizedBox(height: 12),
                 Text(_error!, style: TextStyle(color: esquema.error)),
               ],
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _enviando ? null : _registrar,
-                child: const Text('Crear cuenta'),
-              ),
             ],
           ),
         ),
-      ),
+        ),
+      ],
     );
   }
 }

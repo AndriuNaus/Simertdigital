@@ -41,7 +41,7 @@ class EncabezadoSeccion extends StatelessWidget {
                 titulo,
                 softWrap: true,
                 style: tema.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 2),

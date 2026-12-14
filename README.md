@@ -68,6 +68,53 @@ export DATABASE_URL_PRUEBAS=postgresql+asyncpg://simert:<clave>@localhost:5432/s
 ruff check . && pytest
 ```
 
+## Diseño del PDF (rojo/amarillo) y modo demostración
+
+Las 13 vistas de `mobile_app/` siguen el diseño "SIMERT Digital – Pantallas de
+la app": cabeceras rojas con franja amarilla, tarjetas blancas, botones
+amarillo/negro y la fuente del cliente **Lato** de la GPE S7 (títulos en su
+negrita real de 700). Todos los textos nuevos de las pantallas ya traducidas en
+la GPE S7 (login, inicio, saldo, iniciar parqueo y resultado) salen del ARB
+(`lib/l10n/app_es.arb` y `app_en.arb`); el login conserva el logotipo, el
+selector de idioma, la muestra tipográfica y la ayuda con plural ICU. Las reglas de negocio
+siguen siendo las de `AGENTS.md` (sin reescanear el NFC, sin elegir duración ni
+"extender tiempo"; el PDF solo manda en lo visual).
+
+| Pieza | Archivo |
+| :-- | :-- |
+| Paleta, tipografía y `ThemeExtension` `SimertMarca` + `SimertEstadoColors` | `lib/tema/tema_app.dart` |
+| Cabecera, lienzo adaptable, tarjetas, placa, mapa, anillo, pulso NFC | `lib/widgets/simert_ui.dart` |
+| Servidor en memoria (mismas reglas y códigos de error del contrato) | `lib/datos/demo/servidor_demo.dart` |
+| NFC, GPS y cámara simulados | `lib/datos/demo/servicios_demo.dart` |
+
+**Tarifas vigentes del SIMERT de Loja** (Municipio de Loja; reforma de la
+ordenanza 001-2014): Zona A $0.50/h (máx. 2 h), Zona B $0.25/h (máx. 3 h),
+15 min de gracia y sanciones de $3, $5 + cepo, $10 + cepo y $40 + grúa.
+
+### Modo demostración (sin backend)
+
+La app funciona completa sin `docker compose`: en el login, toca
+**"Probar en modo demostración"** o compila con
+
+```bash
+flutter run --dart-define=SIMERT_DEMO=true
+```
+
+| Cuenta | Cédula | Contraseña |
+| :-- | :-- | :-- |
+| Conductora (María) | `1104567890` | `simert2026` |
+| Controlador (Carlos) | `1100000001` | `simert2026` |
+
+- **Conductor:** saldo $4.50, LBC-1234 con sticker activo y LCD-0587 revocado.
+  En "Iniciar parqueo" se elige la ubicación simulada (dentro, fuera de zona o
+  GPS impreciso) para ver la pantalla 7. Las recargas `SIM-XXXX` se acreditan
+  solas a los pocos segundos.
+- **Controlador:** cada "Verificar vehículo" lee un sticker distinto:
+  KAB-3021 (ACTIVO), PBA-4471 (VENCIDO, $5 + cepo), LCB-0912 (SIN SESIÓN) y
+  GBA-2210 (EN GRACIA). También se puede buscar por placa o código impreso.
+- Los datos viven en memoria y se reinician al salir del modo demo (Perfil →
+  "Salir del modo demo").
+
 ## TS-04: pantallas conectadas al contrato v1.1.0
 
 Desde TS-04 la app ya no usa datos de demostración: cada pantalla consume la API
