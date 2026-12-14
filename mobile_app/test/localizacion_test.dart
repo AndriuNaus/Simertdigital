@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simert_movil/l10n/app_localizations.dart';
+import 'package:simert_movil/recursos/imagenes.dart';
 
 import 'apoyo/app_prueba.dart';
 
@@ -25,6 +26,26 @@ void main() {
       r'Sanción sugerida: $5.00 + cepo · 40 min excedidos',
     );
     expect(en.verificacionQuedan(1, '10:00'), '1 min left · expires 10:00');
+  });
+
+  test(
+    'login: plural de caracteres con 0, 1 y varios, y moneda por idioma',
+    () {
+      final AppLocalizations es = lookupAppLocalizations(const Locale('es'));
+      final AppLocalizations en = lookupAppLocalizations(const Locale('en'));
+      expect(es.loginFaltanCaracteres(0), 'Contraseña con la longitud mínima');
+      expect(es.loginFaltanCaracteres(1), 'Falta 1 carácter');
+      expect(es.loginFaltanCaracteres(5), 'Faltan 5 caracteres');
+      expect(en.loginFaltanCaracteres(1), '1 character to go');
+      expect(en.loginFaltanCaracteres(5), '5 characters to go');
+      expect(en.loginTarifaZonaA(0.5), contains(r'$0.50'));
+      expect(es.loginTarifaZonaA(0.5), contains('0,50'));
+    },
+  );
+
+  test('el logotipo se declara una sola vez, sin variantes a mano', () {
+    expect(Imagenes.logo, 'assets/images/marca/logo_simert.png');
+    expect(Imagenes.logoOscuro, isNot(contains('x/')));
   });
 
   testWidgets('con el teléfono en español el botón principal está en español', (

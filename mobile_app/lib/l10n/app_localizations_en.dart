@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -332,4 +331,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginPie => 'Transit Department · Municipality of Loja';
+
+  @override
+  String get loginLogoSemantica => 'SIMERT Digital logo';
+
+  @override
+  String loginFaltanCaracteres(int faltan) {
+    String _temp0 = intl.Intl.pluralLogic(
+      faltan,
+      locale: localeName,
+      other: '$faltan characters to go',
+      one: '1 character to go',
+      zero: 'Password meets the minimum length',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loginTarifaZonaA(double tarifa) {
+    final intl.NumberFormat tarifaNumberFormat = intl.NumberFormat.currency(
+      locale: localeName,
+      symbol: '\$',
+      decimalDigits: 2,
+    );
+    final String tarifaString = tarifaNumberFormat.format(tarifa);
+
+    return 'Zone A (Historic Center): $tarifaString per hour, up to 2 hours.';
+  }
+
+  @override
+  String get loginMuestraTipografica => 'Type specimen';
+
+  @override
+  String get muestraRegular => 'Regular (400)';
+
+  @override
+  String get muestraNegrita => 'Bold (700)';
+
+  @override
+  String get muestraTexto => 'Park in Loja with your NFC sticker';
+
+  @override
+  String get temaSistema => 'System';
+
+  @override
+  String get temaClaro => 'Light';
+
+  @override
+  String get temaOscuro => 'Dark';
+
+  @override
+  String temaTooltip(String modo) {
+    return 'Theme: $modo';
+  }
+
+  @override
+  String temaOpcion(String modo) {
+    return '$modo theme';
+  }
+
+  @override
+  String idiomaTooltip(String idioma) {
+    return 'Language: $idioma';
+  }
+
+  @override
+  String get idiomaTelefono => 'Phone language';
+
+  @override
+  String get idiomaEspanol => 'Español';
+
+  @override
+  String get idiomaIngles => 'English';
 }

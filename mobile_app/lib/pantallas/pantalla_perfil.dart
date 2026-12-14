@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../estado/proveedores.dart';
@@ -48,7 +50,9 @@ class PantallaPerfil extends ConsumerWidget {
                 ButtonSegment<ThemeMode>(
                   value: m,
                   icon: Icon(iconoModoTema(m)),
-                  label: Text(etiquetaModoTema(m)),
+                  label: Text(
+                    etiquetaModoTema(m, AppLocalizations.of(context)),
+                  ),
                 ),
             ],
             selected: <ThemeMode>{modo},
