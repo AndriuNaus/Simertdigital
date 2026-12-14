@@ -1,0 +1,134 @@
+{
+  "@@locale": "es",
+  "appTitulo": "SIMERT Digital · Loja",
+  "@appTitulo": {
+    "description": "Título de la app en el sistema."
+  },
+  "loginMunicipio": "Municipio de Loja",
+  "@loginMunicipio": {
+    "description": "Título de la barra superior del login."
+  },
+  "logoSemantica": "Logotipo de SIMERT Digital",
+  "@logoSemantica": {
+    "description": "semanticLabel del logotipo para lectores de pantalla."
+  },
+  "loginLema": "Estaciona con tu sticker NFC. Sin tarjetas de cartón.",
+  "@loginLema": {
+    "description": "Lema bajo el logotipo."
+  },
+  "loginFechaHoy": "Hoy, {fecha}",
+  "@loginFechaHoy": {
+    "description": "Fecha actual con formato largo según el idioma.",
+    "placeholders": {
+      "fecha": {
+        "type": "DateTime",
+        "format": "yMMMMEEEEd"
+      }
+    }
+  },
+  "loginTarifa": "Tarifa de referencia: {monto} por hora",
+  "@loginTarifa": {
+    "description": "Tarifa por hora con formato de moneda en dólares.",
+    "placeholders": {
+      "monto": {
+        "type": "double",
+        "format": "currency",
+        "optionalParameters": {
+          "name": "USD",
+          "symbol": "$",
+          "decimalDigits": 2
+        }
+      }
+    }
+  },
+  "perfilConductor": "Conductor",
+  "@perfilConductor": {
+    "description": "Segmento para ingresar como conductor."
+  },
+  "perfilControlador": "Controlador",
+  "@perfilControlador": {
+    "description": "Segmento para ingresar como controlador municipal."
+  },
+  "campoCedula": "Cédula",
+  "@campoCedula": {
+    "description": "Etiqueta del campo de identificación."
+  },
+  "errorCedula": "Ingresa tu cédula (10 a 13 dígitos).",
+  "@errorCedula": {
+    "description": "Error de validación de la cédula."
+  },
+  "campoContrasena": "Contraseña",
+  "@campoContrasena": {
+    "description": "Etiqueta del campo de contraseña."
+  },
+  "errorContrasena": "La contraseña tiene al menos 8 caracteres.",
+  "@errorContrasena": {
+    "description": "Error de validación de la contraseña."
+  },
+  "mostrarContrasena": "Mostrar contraseña",
+  "@mostrarContrasena": {
+    "description": "Tooltip del botón que muestra la contraseña."
+  },
+  "ocultarContrasena": "Ocultar contraseña",
+  "@ocultarContrasena": {
+    "description": "Tooltip del botón que oculta la contraseña."
+  },
+  "botonIngresar": "Ingresar",
+  "@botonIngresar": {
+    "description": "Botón para iniciar sesión."
+  },
+  "olvidasteContrasena": "¿Olvidaste tu contraseña?",
+  "@olvidasteContrasena": {
+    "description": "Enlace a la recuperación de contraseña."
+  },
+  "ayudaConductor": "Activa la ubicación de tu teléfono para registrar tu parqueo. El NFC solo se usa una vez, al vincular tu sticker.",
+  "@ayudaConductor": {
+    "description": "Ayuda para el perfil conductor."
+  },
+  "ayudaControlador": "Las cuentas de controlador las crea la Dirección de Tránsito. Activa el NFC para leer los stickers.",
+  "@ayudaControlador": {
+    "description": "Ayuda para el perfil controlador."
+  },
+  "sinCuenta": "¿Aún no tienes cuenta?",
+  "@sinCuenta": {
+    "description": "Pregunta antes del enlace de registro."
+  },
+  "registrate": "Regístrate",
+  "@registrate": {
+    "description": "Enlace a la pantalla de registro."
+  },
+  "pieDireccion": "Dirección de Tránsito · Municipio de Loja",
+  "@pieDireccion": {
+    "description": "Pie de la pantalla de login."
+  },
+  "muestraTooltip": "Muestra tipográfica",
+  "@muestraTooltip": {
+    "description": "Tooltip del botón que abre la muestra tipográfica."
+  },
+  "muestraTitulo": "Muestra tipográfica",
+  "@muestraTitulo": {
+    "description": "Título de la pantalla de pesos de la fuente."
+  },
+  "muestraFrase": "Parqueo tarifado en el centro de Loja",
+  "@muestraFrase": {
+    "description": "Frase para ver cada peso de la fuente."
+  },
+  "muestraPeso": "Peso {peso}",
+  "@muestraPeso": {
+    "description": "Etiqueta del peso tipográfico.",
+    "placeholders": {
+      "peso": {
+        "type": "int"
+      }
+    }
+  },
+  "intentosFallidos": "{cantidad, plural, =0{Sin intentos fallidos} =1{1 intento fallido} other{{cantidad} intentos fallidos}}",
+  "@intentosFallidos": {
+    "description": "Contador de intentos de ingreso fallidos; prueba el plural con 0, 1 y varios.",
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  }
+}

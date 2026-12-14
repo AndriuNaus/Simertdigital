@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../datos/api/error_api.dart';
+import '../../l10n/app_localizations.dart';
+import '../../recursos/imagenes.dart';
 import '../../estado/proveedores.dart';
 import '../../widgets/selector_tema.dart';
 import '../../widgets/vista_asincrona.dart';
+import '../muestra_tipografica.dart';
 import 'dialogo_recuperacion.dart';
 import 'pantalla_registro.dart';
 
@@ -30,6 +33,7 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
   bool _ocultar = true;
   bool _enviando = false;
   String? _error;
+  int _intentosFallidos = 0;
 
   @override
   void dispose() {
@@ -40,6 +44,7 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
 
   Future<void> _ingresar() async {
     if (_formulario.currentState?.validate() != true) {
+      setState(() => _intentosFallidos++);
       return;
     }
     setState(() {
@@ -55,7 +60,10 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
           );
     } on ErrorApi catch (error) {
       if (mounted) {
-        setState(() => _error = error.mensaje);
+        setState(() {
+          _error = error.mensaje;
+          _intentosFallidos++;
+        });
       }
     } finally {
       if (mounted) {
@@ -70,27 +78,49 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
     final ColorScheme esquema = tema.colorScheme;
     final TextTheme textos = tema.textTheme;
     final bool esConductor = _perfil == _PerfilIngreso.conductor;
+    final AppLocalizations l = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Municipio de Loja'),
-        actions: const <Widget>[SelectorTema(), SizedBox(width: 8)],
+        title: Text(l.loginMunicipio),
+        actions: <Widget>[
+          IconButton(
+            tooltip: l.muestraTooltip,
+            icon: const Icon(Icons.text_fields),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const MuestraTipografica(),
+              ),
+            ),
+          ),
+          const SelectorTema(),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: CuerpoPantalla(
           anchoMaximo: 480,
           children: <Widget>[
-            Text(
-              'SIMERT Digital',
-              style: textos.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: esquema.primary,
+            // Logotipo por clave lógica; la versión depende del modo.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Image.asset(
+                Imagenes.logo(tema.brightness),
+                height: 56,
+                semanticLabel: l.logoSemantica,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Estaciona con tu sticker NFC. Sin tarjetas de cartón.',
+              l.loginLema,
               style: textos.bodyLarge?.copyWith(
+                color: esquema.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${l.loginFechaHoy(DateTime.now())} · ${l.loginTarifa(0.5)}',
+              style: textos.bodyMedium?.copyWith(
                 color: esquema.onSurfaceVariant,
               ),
             ),
@@ -104,16 +134,16 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       SegmentedButton<_PerfilIngreso>(
-                        segments: const <ButtonSegment<_PerfilIngreso>>[
+                        segments: <ButtonSegment<_PerfilIngreso>>[
                           ButtonSegment<_PerfilIngreso>(
                             value: _PerfilIngreso.conductor,
-                            label: Text('Conductor'),
-                            icon: Icon(Icons.directions_car_outlined),
+                            label: Text(l.perfilConductor),
+                            icon: const Icon(Icons.directions_car_outlined),
                           ),
                           ButtonSegment<_PerfilIngreso>(
                             value: _PerfilIngreso.controlador,
-                            label: Text('Controlador'),
-                            icon: Icon(Icons.verified_user_outlined),
+                            label: Text(l.perfilControlador),
+                            icon: const Icon(Icons.verified_user_outlined),
                           ),
                         ],
                         selected: <_PerfilIngreso>{_perfil},
@@ -127,15 +157,15 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
                         autofillHints: const <String>[AutofillHints.username],
-                        decoration: const InputDecoration(
-                          labelText: 'Cédula',
-                          prefixIcon: Icon(Icons.badge_outlined),
+                        decoration: InputDecoration(
+                          labelText: l.campoCedula,
+                          prefixIcon: const Icon(Icons.badge_outlined),
                         ),
                         validator: (valor) =>
                             RegExp(r'^[0-9]{10,13}$')
                                 .hasMatch(valor?.trim() ?? '')
                             ? null
-                            : 'Ingresa tu cédula (10 a 13 dígitos).',
+                            : l.errorCedula,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -146,10 +176,12 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                         autofillHints: const <String>[AutofillHints.password],
                         onFieldSubmitted: (_) => _ingresar(),
                         decoration: InputDecoration(
-                          labelText: 'Contraseña',
+                          labelText: l.campoContrasena,
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            tooltip: _ocultar ? 'Mostrar' : 'Ocultar',
+                            tooltip: _ocultar
+                                ? l.mostrarContrasena
+                                : l.ocultarContrasena,
                             onPressed: () =>
                                 setState(() => _ocultar = !_ocultar),
                             icon: Icon(
@@ -161,7 +193,7 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                         ),
                         validator: (valor) => (valor ?? '').length >= 8
                             ? null
-                            : 'La contraseña tiene al menos 8 caracteres.',
+                            : l.errorContrasena,
                       ),
                       if (_error != null) ...<Widget>[
                         const SizedBox(height: 12),
@@ -182,14 +214,21 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Ingresar'),
+                            : Text(l.botonIngresar),
                       ),
                       TextButton(
                         onPressed: () => showDialog<void>(
                           context: context,
                           builder: (_) => const DialogoRecuperacion(),
                         ),
-                        child: const Text('¿Olvidaste tu contraseña?'),
+                        child: Text(l.olvidasteContrasena),
+                      ),
+                      Text(
+                        l.intentosFallidos(_intentosFallidos),
+                        textAlign: TextAlign.center,
+                        style: textos.bodySmall?.copyWith(
+                          color: esquema.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -210,13 +249,7 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        esConductor
-                            ? 'Activa la ubicación de tu teléfono para '
-                                  'registrar tu parqueo. El NFC solo se usa '
-                                  'una vez, al vincular tu sticker.'
-                            : 'Las cuentas de controlador las crea la '
-                                  'Dirección de Tránsito. Activa el NFC para '
-                                  'leer los stickers.',
+                        esConductor ? l.ayudaConductor : l.ayudaControlador,
                         style: textos.bodyMedium?.copyWith(
                           color: esquema.onSecondaryContainer,
                         ),
@@ -232,21 +265,21 @@ class _PantallaLoginState extends ConsumerState<PantallaLogin> {
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  const Text('¿Aún no tienes cuenta?'),
+                  Text(l.sinCuenta),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const PantallaRegistro(),
                       ),
                     ),
-                    child: const Text('Regístrate'),
+                    child: Text(l.registrate),
                   ),
                 ],
               ),
             ],
             const SizedBox(height: 8),
             Text(
-              'Dirección de Tránsito · Municipio de Loja',
+              l.pieDireccion,
               textAlign: TextAlign.center,
               style: textos.bodySmall?.copyWith(
                 color: esquema.onSurfaceVariant,

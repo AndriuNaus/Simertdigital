@@ -154,7 +154,13 @@ ThemeData construirTema(Brightness brillo) {
   final SimertEstadoColors estados = esOscuro
       ? SimertEstadoColors.oscuro
       : SimertEstadoColors.claro;
-  final ThemeData base = ThemeData(colorScheme: esquema, useMaterial3: true);
+  // Fuente del cliente empaquetada en assets/fonts y declarada en pubspec.yaml
+  // con un archivo por peso: así las negritas (w700–w900) son reales.
+  final ThemeData base = ThemeData(
+    colorScheme: esquema,
+    useMaterial3: true,
+    fontFamily: 'Inter',
+  );
 
   return base.copyWith(
     scaffoldBackgroundColor: esquema.surface,
