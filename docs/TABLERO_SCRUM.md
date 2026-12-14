@@ -2,7 +2,7 @@
 
 > Sincronizado con la Especificación de Requisitos **GA-2.1**, la **Ordenanza
 > Municipal 050-2022** y el contrato `docs/openapi.yaml`.
-> Última revisión: 09/12/2026 (cierre del Sprint 1).
+> Última revisión: 14/12/2026 (integración de la GPE S7).
 
 ## Resumen de Carga y Sprints
 
@@ -169,3 +169,20 @@
   existe). Antes del cierre del Sprint 1 debe subirse o la tarea vuelve a
   "En Progreso". **Al 09/12 sigue sin subirse:** el equipo debe decidir si
   la tarea vuelve a "En Progreso".
+
+- **[2026-12-14] GPE S7 integrada — recursos y localización (bajo TS-04):** se
+  fusionaron `feat/gpe-s7-l10n` y `feat/gpe-s7-hector-recursos` sobre `master`
+  (4 commits). Cambios: fuente Lato empaquetada y aplicada desde `construirTema`,
+  logotipos en `assets/images/marca/` con `lib/recursos/imagenes.dart`,
+  `locales_config.xml`, selector de idioma (teléfono / español / inglés),
+  login migrado al ARB (17 → 0 textos) y pantalla de muestra tipográfica.
+  `flutter analyze` limpio y **44 pruebas en verde**; `tool/contar_textos.py`
+  queda en **216** textos. Avanza H4/H5 (tipografía) y H7 (recursos); siguen H2
+  (ícono del lanzador), H3 (montos, fechas y «1 cajones»), H6 y H8.
+  La rama `feat/gpe-s7-carlo-recursos` **no se fusiona**: duplica la misma
+  entrega con otra infraestructura de l10n y otra fuente, y las vistas se van a
+  rehacer, así que esa versión no será la final. TS-04 sigue **En Progreso**
+  hasta probar la app contra el backend en un Android con NFC.
+
+- **Pendiente de evidencia (actualizado al 14/12):** TS-01 ya tiene su notebook
+  y su matriz en `analytics_kdd/`; queda sin efecto la observación anterior.
