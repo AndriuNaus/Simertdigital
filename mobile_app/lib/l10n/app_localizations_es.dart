@@ -275,4 +275,62 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get verificacionOmitir => 'Omitir y verificar siguiente';
+
+  @override
+  String get loginMunicipio => 'Municipio de Loja';
+
+  @override
+  String get loginMarca => 'SIMERT Digital';
+
+  @override
+  String get loginLema =>
+      'Estaciona con tu sticker NFC. Sin tarjetas de cartón.';
+
+  @override
+  String get loginConductor => 'Conductor';
+
+  @override
+  String get loginControlador => 'Controlador';
+
+  @override
+  String get loginCedula => 'Cédula';
+
+  @override
+  String get loginCedulaInvalida => 'Ingresa tu cédula (10 a 13 dígitos).';
+
+  @override
+  String get loginContrasena => 'Contraseña';
+
+  @override
+  String get loginMostrar => 'Mostrar';
+
+  @override
+  String get loginOcultar => 'Ocultar';
+
+  @override
+  String get loginContrasenaCorta =>
+      'La contraseña tiene al menos 8 caracteres.';
+
+  @override
+  String get loginIngresar => 'Ingresar';
+
+  @override
+  String get loginOlvidaste => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get loginAyudaConductor =>
+      'Activa la ubicación de tu teléfono para registrar tu parqueo. El NFC solo se usa una vez, al vincular tu sticker.';
+
+  @override
+  String get loginAyudaControlador =>
+      'Las cuentas de controlador las crea la Dirección de Tránsito. Activa el NFC para leer los stickers.';
+
+  @override
+  String get loginSinCuenta => '¿Aún no tienes cuenta?';
+
+  @override
+  String get loginRegistrate => 'Regístrate';
+
+  @override
+  String get loginPie => 'Dirección de Tránsito · Municipio de Loja';
 }

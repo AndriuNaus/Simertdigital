@@ -276,4 +276,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verificacionOmitir => 'Skip and check next';
+
+  @override
+  String get loginMunicipio => 'Municipality of Loja';
+
+  @override
+  String get loginMarca => 'SIMERT Digital';
+
+  @override
+  String get loginLema => 'Park with your NFC sticker. No paper cards.';
+
+  @override
+  String get loginConductor => 'Driver';
+
+  @override
+  String get loginControlador => 'Inspector';
+
+  @override
+  String get loginCedula => 'ID number';
+
+  @override
+  String get loginCedulaInvalida => 'Enter your ID number (10 to 13 digits).';
+
+  @override
+  String get loginContrasena => 'Password';
+
+  @override
+  String get loginMostrar => 'Show';
+
+  @override
+  String get loginOcultar => 'Hide';
+
+  @override
+  String get loginContrasenaCorta => 'The password has at least 8 characters.';
+
+  @override
+  String get loginIngresar => 'Log in';
+
+  @override
+  String get loginOlvidaste => 'Forgot your password?';
+
+  @override
+  String get loginAyudaConductor =>
+      'Turn on your phone\'s location to register your parking. NFC is only used once, when you link your sticker.';
+
+  @override
+  String get loginAyudaControlador =>
+      'Inspector accounts are created by the Transit Department. Turn on NFC to read the stickers.';
+
+  @override
+  String get loginSinCuenta => 'Don\'t have an account yet?';
+
+  @override
+  String get loginRegistrate => 'Sign up';
+
+  @override
+  String get loginPie => 'Transit Department · Municipality of Loja';
 }

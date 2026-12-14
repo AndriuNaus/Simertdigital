@@ -516,6 +516,114 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Omitir y verificar siguiente'**
   String get verificacionOmitir;
+
+  /// No description provided for @loginMunicipio.
+  ///
+  /// In es, this message translates to:
+  /// **'Municipio de Loja'**
+  String get loginMunicipio;
+
+  /// No description provided for @loginMarca.
+  ///
+  /// In es, this message translates to:
+  /// **'SIMERT Digital'**
+  String get loginMarca;
+
+  /// No description provided for @loginLema.
+  ///
+  /// In es, this message translates to:
+  /// **'Estaciona con tu sticker NFC. Sin tarjetas de cartón.'**
+  String get loginLema;
+
+  /// No description provided for @loginConductor.
+  ///
+  /// In es, this message translates to:
+  /// **'Conductor'**
+  String get loginConductor;
+
+  /// No description provided for @loginControlador.
+  ///
+  /// In es, this message translates to:
+  /// **'Controlador'**
+  String get loginControlador;
+
+  /// No description provided for @loginCedula.
+  ///
+  /// In es, this message translates to:
+  /// **'Cédula'**
+  String get loginCedula;
+
+  /// No description provided for @loginCedulaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa tu cédula (10 a 13 dígitos).'**
+  String get loginCedulaInvalida;
+
+  /// No description provided for @loginContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get loginContrasena;
+
+  /// No description provided for @loginMostrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar'**
+  String get loginMostrar;
+
+  /// No description provided for @loginOcultar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar'**
+  String get loginOcultar;
+
+  /// No description provided for @loginContrasenaCorta.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña tiene al menos 8 caracteres.'**
+  String get loginContrasenaCorta;
+
+  /// No description provided for @loginIngresar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresar'**
+  String get loginIngresar;
+
+  /// No description provided for @loginOlvidaste.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get loginOlvidaste;
+
+  /// No description provided for @loginAyudaConductor.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa la ubicación de tu teléfono para registrar tu parqueo. El NFC solo se usa una vez, al vincular tu sticker.'**
+  String get loginAyudaConductor;
+
+  /// No description provided for @loginAyudaControlador.
+  ///
+  /// In es, this message translates to:
+  /// **'Las cuentas de controlador las crea la Dirección de Tránsito. Activa el NFC para leer los stickers.'**
+  String get loginAyudaControlador;
+
+  /// No description provided for @loginSinCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Aún no tienes cuenta?'**
+  String get loginSinCuenta;
+
+  /// No description provided for @loginRegistrate.
+  ///
+  /// In es, this message translates to:
+  /// **'Regístrate'**
+  String get loginRegistrate;
+
+  /// No description provided for @loginPie.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirección de Tránsito · Municipio de Loja'**
+  String get loginPie;
 }
 
 class _AppLocalizationsDelegate

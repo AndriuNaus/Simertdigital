@@ -1,9 +1,7 @@
 {
   "@@locale": "en",
-
   "appTitulo": "SIMERT Digital · Loja",
   "iniciarParqueo": "Start parking",
-
   "inicioMarca": "SIMERT DIGITAL · LOJA",
   "inicioSaludo": "Hi, {nombre}",
   "inicioNecesitaSticker": "To park, {placa} needs an active NFC sticker.",
@@ -20,7 +18,6 @@
   "inicioZonasTarifadas": "Paid parking zones",
   "inicioTarifaZona": "Zone {zona} · {tarifa}/{bloque} min · max. {maximo}",
   "inicioMargenGps": "When you start, your GPS location is checked (15 m margin).",
-
   "saldoMontoInvalido": "Choose an amount between $1.00 and $500.00.",
   "saldoRecargaAcreditada": "Top-up {codigo} credited: {monto}.",
   "saldoVirtualDisponible": "Available virtual balance",
@@ -45,7 +42,6 @@
   "saldoActualizarEstado": "Refresh status",
   "saldoHistorialMovimientos": "Transaction history",
   "saldoCargarMas": "Load more",
-
   "verificacionTitulo": "Check result",
   "verificacionSiguiente": "Check next vehicle",
   "verificacionQuedan": "{minutos, plural, =1{1 min left} other{{minutos} min left}} · expires {hora}",
@@ -72,5 +68,23 @@
   "verificacionFotoLista": "Photo ready · {archivo}",
   "verificacionSubirFoto": "Upload photo",
   "verificacionRegistrarNovedad": "Record violation",
-  "verificacionOmitir": "Skip and check next"
+  "verificacionOmitir": "Skip and check next",
+  "loginMunicipio": "Municipality of Loja",
+  "loginMarca": "SIMERT Digital",
+  "loginLema": "Park with your NFC sticker. No paper cards.",
+  "loginConductor": "Driver",
+  "loginControlador": "Inspector",
+  "loginCedula": "ID number",
+  "loginCedulaInvalida": "Enter your ID number (10 to 13 digits).",
+  "loginContrasena": "Password",
+  "loginMostrar": "Show",
+  "loginOcultar": "Hide",
+  "loginContrasenaCorta": "The password has at least 8 characters.",
+  "loginIngresar": "Log in",
+  "loginOlvidaste": "Forgot your password?",
+  "loginAyudaConductor": "Turn on your phone's location to register your parking. NFC is only used once, when you link your sticker.",
+  "loginAyudaControlador": "Inspector accounts are created by the Transit Department. Turn on NFC to read the stickers.",
+  "loginSinCuenta": "Don't have an account yet?",
+  "loginRegistrate": "Sign up",
+  "loginPie": "Transit Department · Municipality of Loja"
 }
