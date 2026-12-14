@@ -6,7 +6,7 @@
 
 ## Resumen de Carga y Sprints
 
-- **Total de tareas:** 18 (Completadas: 5 | En Progreso: 2 | Por Hacer: 11)
+- **Total de tareas:** 18 (Completadas: 7 | En Progreso: 4 | Por Hacer: 7)
 - **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (5) · Equipo Completo (1)
 - **Ruta crítica:** `TS-02 → TS-05 → TS-03 → TS-06 → TS-17 → TS-18 → TS-14`
 
