@@ -2,20 +2,20 @@
 
 > Sincronizado con la Especificación de Requisitos **GA-2.1**, la **Ordenanza
 > Municipal 050-2022** y el contrato `docs/openapi.yaml`.
-> Última revisión: 14/12/2026 (integración de la GPE S7).
+> Última revisión: 16/12/2026 (TS-19: Reglamento SIMERT, Res. 33-A-2025).
 
 ## Resumen de Carga y Sprints
 
-- **Total de tareas:** 18 (Completadas: 7 | En Progreso: 4 | Por Hacer: 7)
-- **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (5) · Equipo Completo (1)
+- **Total de tareas:** 19 (Completadas: 8 | En Progreso: 4 | Por Hacer: 7)
+- **Responsables:** Anderson Bustos (6) · Carlo Carrión (6) · Hector Campoverde (6) · Equipo Completo (1)
 - **Ruta crítica:** `TS-02 → TS-05 → TS-03 → TS-06 → TS-17 → TS-18 → TS-14`
 
-## Backlog Técnico (TS-01 a TS-18, en orden de ejecución)
+## Backlog Técnico (TS-01 a TS-19, en orden de ejecución)
 
 | ID | Sprint | Módulo | Tarea Técnica | Criterio de Aceptación (DoD) | Responsable | IA | Inicio | Fin | Prioridad | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TS-01** | Sprint 1: Arquitectura y Datos | Minería de Datos | Limpieza final y pipeline KDD (3,157 reg. 18 de Noviembre) | Notebook `analytics_kdd/proyecto_kdd_simert.ipynb` reproducible y `dataset_preprocesado_ml.csv` con 86 features codificadas (3,157 × 86) y métricas EDA validadas. | Anderson Bustos | Gemini | 25/11/2026 | 28/11/2026 | Alta | **Completado** |
-| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.2.0, 27 rutas) + `docs/MODELO_DATOS.md` (16 tablas) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
+| **TS-02** | Sprint 1: Arquitectura y Datos | Ing. Software / Docs | Especificación SRS GA-2.1, contratos OpenAPI y reglas de negocio | `docs/openapi.yaml` (v1.2.0, 27 rutas; v1.3.0 con 32 rutas desde TS-19) + `docs/MODELO_DATOS.md` (16 tablas; 17 desde TS-19) + C4 en `docs/ARQUITECTURA.md` + SRS con criterios de aceptación, tarifas Zona A ($0.50/h máx. 2h) / Zona B ($0.25/h máx. 3h), gracia 15 min, vinculación única vehículo-NFC y conciliación por correo. | Anderson Bustos | Claude | 25/11/2026 | 04/12/2026 | Alta | **Completado** |
 | **TS-05** | Sprint 1: Arquitectura y Datos | Equipo / Git & CI | Configuración monorepo GitHub, ramas y Docker Compose local | Contenedores levantando PostgreSQL+PostGIS y backend base con 1 comando (`docker compose up`); se trabaja sobre `master` con ramas `feat/TS-XX` que se integran por fast-forward. | Carlo Carrión | Codex | 03/12/2026 | 05/12/2026 | Alta | **Completado** |
 | **TS-03** | Sprint 1: Arquitectura y Datos | Bases de Datos (PostGIS) | Esquema PostgreSQL + PostGIS (11 tramos Zona A/B, unicidad NFC-Vehículo y recargas) | Migraciones `0001`–`0009` de `docs/MODELO_DATOS.md` ejecutables (16 tablas), índices GIST, `UNIQUE` parcial de NFC activo (uid y código impreso) y sesión activa, `UNIQUE(numero_comprobante)`, exclusión de turnos cruzados y seeds de los 11 tramos. | Carlo Carrión | Codex | 03/12/2026 | 08/12/2026 | Alta | **Completado** |
 | **TS-04** | Sprint 1: Arquitectura y Datos | Móvil (Flutter) | Arquitectura Clean/Riverpod y prototipo UI Conductor/Agente (GPE S6: tema claro/oscuro y diseño adaptable) | App Flutter compilando en Android con navegación adaptable (600 dp), 3 pantallas responsivas (480 dp y 840 dp), temas claro/oscuro con `ThemeExtension`, contraste WCAG AA, `flutter analyze` limpio y repositorios conectados al contrato (cliente API, Riverpod y 13 pantallas del PDF conectadas; falta probar contra el backend real). | Hector Campoverde | Claude | 27/11/2026 | 09/12/2026 | Alta | **En Progreso** |
@@ -26,6 +26,7 @@
 | **TS-18** | Sprint 2: Core NFC y API | Redes / Backend API | Servicio de conciliación y acreditación automática con filtro anti-fraude | Worker IMAP/Gmail API que valida remitente oficial, verifica unicidad de comprobante en BD y acredita saldo ACID (`0%` doble acreditación). | Carlo Carrión | Codex | 28/12/2026 | 04/01/2027 | Alta | Por Hacer |
 | **TS-09** | Sprint 3: Simulación e Integración | Minería de Datos | Generador de datos sintéticos calibrado (flujo vehicular SIMERT) | `analytics_kdd/sintetico.py` genera 50,000 eventos en 365 días con la semilla 42 y 10 pruebas de calibración en verde (duración ±10 %, cola >60 min ±1 punto, perfil horario coseno > 0.98). | Anderson Bustos | Gemini | 05/01/2027 | 11/01/2027 | Media | **Completado** |
 | **TS-10** | Sprint 3: Simulación e Integración | Redes / Backend API | Endpoint de fiscalización en tiempo real para agente controlador | Respuesta < 500ms con estado (`Activo`, `En Gracia`, `Vencido`, `Sin Sesión`) y alerta de infracción; búsqueda por NFC, código impreso o placa; registro en `verificaciones`, `GET /fiscalizacion/resumen`, `/verificaciones`, `/infracciones` y foto de evidencia. | Carlo Carrión | Codex | 04/12/2026 | 04/12/2026 | Alta | **Completado** |
+| **TS-19** | Sprint 2: Core NFC y API | Backend / Móvil / Docs | Reglamento SIMERT (Resolución 33-A-2025): fracciones, boleta con 3 fotos, plazo y pago de multas, exoneraciones | Contrato v1.3.0 (32 rutas) y 17 tablas; migraciones `0010`–`0011`; tarifas por fracciones de 15/30 min; boleta `SIN_REGISTRO` sin sesión; 3 fotos por boleta; plazo de 10 días hábiles; pago de la multa con saldo; consulta por placa; salvoconducto de discapacidad y vehículo eléctrico; pantalla Multas y boleta guiada en la app; 87 pruebas backend y 10 pruebas nuevas de la app en verde. | Hector Campoverde | Claude | 16/12/2026 | 16/12/2026 | Alta | **Completado** |
 | **TS-11** | Sprint 3: Simulación e Integración | Móvil (Flutter) | Flujo completo Controlador: escaneo rápido, alerta sonora y respaldo manual | Verificación fluida de 10 vehículos consecutivos + búsqueda manual por placa/código. | Hector Campoverde | Claude | 12/01/2027 | 20/01/2027 | Alta | **En Progreso** |
 | **TS-12** | Sprint 3: Simulación e Integración | Minería de Datos | Modelos predictivos de ocupación (Random Forest / XGBoost) y métricas | Modelo entrenado con F1-Score >= 0.82 exportado para consumo del dashboard. | Anderson Bustos | Gemini | 13/01/2027 | 21/01/2027 | Media | Por Hacer |
 | **TS-13** | Sprint 4: Analítica, QA y Defensa | Minería / Frontend | Dashboard analítico de ocupación por tramo y franja horaria | Visualización interactiva (Streamlit/Web) con mapas de calor de la calle 18 de Noviembre. | Anderson Bustos | Gemini | 22/01/2027 | 30/01/2027 | Media | Por Hacer |
@@ -53,13 +54,14 @@
 | TS-13 | TS-10, TS-12 | El dashboard consume API y modelo. |
 | TS-14 | TS-06, TS-18 | Prueba concurrencia y conciliación reales. |
 | TS-15 | TS-08, TS-11 | Requiere flujo completo en dispositivos. |
+| TS-19 | TS-06, TS-10, TS-04 | Extiende la API, la fiscalización y las pantallas. |
 | TS-16 | Todas | Cierre documental y demo. |
 
 ## Orden de ejecución
 
 **Sprint 1 — cerrar la base (03–09 dic)** · estado al 09/12
 
-1. **TS-02** (documentación) — Completado. Contrato en v1.2.0 (27 rutas).
+1. **TS-02** (documentación) — Completado. Contrato en v1.2.0 (27 rutas); TS-19 lo sube a v1.3.0 (32 rutas).
 2. **TS-05** (Carlo) — Completado: `docker compose up` funciona y está en
    `master`. Decisión del equipo (09/12/2026): se trabaja **solo sobre
    `master`**, sin ramas `main`/`dev`; las tareas usan ramas `feat/TS-XX` y se
@@ -85,6 +87,11 @@
    del 09/12/2026: mientras tanto el saldo se carga con
    `python -m app.scripts.administracion recargar-saldo` y la única vía real
    sigue siendo el buzón de recaudación (no se pedirá API al banco).
+
+10. **TS-19** (Hector) — Completado el 16/12: Reglamento SIMERT
+    (Res. 33-A-2025) en BD, backend y app. Pendiente confirmar con la
+    Ordenanza 050-2022 el monto de la boleta por no registro ($3,00
+    provisional), la gracia y la tabla de sanciones.
 
 **Sprints 3 y 4** según la tabla, respetando las dependencias.
 
@@ -186,3 +193,15 @@
 
 - **Pendiente de evidencia (actualizado al 14/12):** TS-01 ya tiene su notebook
   y su matriz en `analytics_kdd/`; queda sin efecto la observación anterior.
+
+- **[2026-12-16] TS-19 Completado — Reglamento SIMERT (Res. 33-A-2025):**
+  contrato v1.3.0 (32 rutas, 17 tablas con `evidencias_infraccion`),
+  migraciones `0010` y `0011`, tarifas por fracciones (A 15 min, B 30 min,
+  12,5 ¢ cada una), boleta `SIN_REGISTRO` sin sesión, tres fotos por boleta,
+  plazo de 10 días hábiles, pago de la multa con saldo, consulta por placa y
+  exoneraciones (discapacidad y eléctrico). En la app: boleta guiada con tres
+  fotos, boleta por no registro desde el resultado o la búsqueda manual y la
+  pestaña **Multas** del conductor. Backend: 87 pruebas en verde. App: 10
+  pruebas nuevas en verde; siguen fallando las 8 que ya fallaban en `master`
+  (desbordes con `textScaler` 2.0 y textos tras el rediseño). Detalle y
+  pendientes en `docs/CONTEXTO_PROYECTO.md`.
