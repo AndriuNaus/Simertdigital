@@ -9,6 +9,7 @@ import '../../modelos/fiscalizacion.dart';
 import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
 import '../../widgets/simert_ui.dart';
+import 'pantalla_boleta_sin_registro.dart';
 import 'pantalla_resultado_verificacion.dart';
 
 /// Pantalla 13 del PDF — Búsqueda manual y sin conexión
@@ -32,6 +33,10 @@ class _PantallaBusquedaManualState
   _TipoBusqueda _tipo = _TipoBusqueda.codigo;
   bool _consultando = false;
   String? _error;
+
+  /// Placa que la API no conoce: se puede emitir boleta por no registro
+  /// (Res. 33-A-2025, Art. 15) aunque el vehículo no esté en SIMERT.
+  String? _placaDesconocida;
 
   /// Valor que no se pudo consultar por falta de red.
   ({_TipoBusqueda tipo, String valor})? _pendiente;
@@ -66,6 +71,7 @@ class _PantallaBusquedaManualState
     setState(() {
       _consultando = true;
       _error = null;
+      _placaDesconocida = null;
     });
     try {
       final ConsultaFiscal consulta = await ref
@@ -103,12 +109,32 @@ class _PantallaBusquedaManualState
           }
         });
       } else {
-        setState(() => _error = mensajeDeError(error));
+        setState(() {
+          _error = mensajeDeError(error);
+          if (error.estadoHttp == 404 && busqueda.tipo == _TipoBusqueda.placa) {
+            _placaDesconocida = busqueda.valor;
+          }
+        });
       }
     } finally {
       if (mounted) {
         setState(() => _consultando = false);
       }
+    }
+  }
+
+  Future<void> _emitirSinRegistro(String placa) async {
+    final bool? siguiente = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => PantallaBoletaSinRegistro(placa: placa),
+      ),
+    );
+    if ((siguiente ?? false) && mounted) {
+      _texto.clear();
+      setState(() {
+        _placaDesconocida = null;
+        _error = null;
+      });
     }
   }
 
@@ -194,6 +220,39 @@ class _PantallaBusquedaManualState
                 ? const CargandoBoton()
                 : const Text('Consultar estado'),
           ),
+          if (_placaDesconocida case final String placa) ...<Widget>[
+            const SizedBox(height: 20),
+            TarjetaSimert(
+              key: const Key('placa-desconocida'),
+              colorBorde: marca.bordeAviso,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    '$placa no está registrada en SIMERT Digital',
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Si el vehículo ocupa un espacio tarifado sin registrar la '
+                    'ocupación, emite la boleta por no registro (Art. 15).',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: marca.textoSuave,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const Key('boton-emitir-sin-registro'),
+                    onPressed: () => _emitirSinRegistro(placa),
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: const Text('Emitir boleta por no registro'),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (pendiente != null) ...<Widget>[
             const SizedBox(height: 20),
             TarjetaSimert(

@@ -9,7 +9,8 @@ enum ConceptoMovimiento {
   parqueo('PARQUEO', 'Parqueo'),
   reembolso('REEMBOLSO', 'Reembolso de parqueo'),
   ajuste('AJUSTE', 'Ajuste'),
-  reverso('REVERSO', 'Reverso');
+  reverso('REVERSO', 'Reverso'),
+  multa('MULTA', 'Pago de multa SIMERT');
 
   const ConceptoMovimiento(this.codigo, this.etiqueta);
 

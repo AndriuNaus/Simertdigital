@@ -58,6 +58,7 @@ class ServidorDemo implements HttpClientAdapter {
   final List<_Sesion> _sesiones = <_Sesion>[];
   final List<Map<String, dynamic>> _verificaciones = <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> _infracciones = <Map<String, dynamic>>[];
+  int _numeroBoleta = 1040;
   final Map<String, ({String huella, int estado, Object cuerpo})>
   _idempotencia = <String, ({String huella, int estado, Object cuerpo})>{};
   final List<Map<String, dynamic>> _zonas = <Map<String, dynamic>>[];
@@ -107,8 +108,8 @@ class ServidorDemo implements HttpClientAdapter {
         'codigo': 'A',
         'nombre': 'Centro Histórico',
         'tarifa_hora_centavos': 50,
-        'tarifa_bloque_centavos': 25,
-        'bloque_minutos': 30,
+        'tarifa_bloque_centavos': 13,
+        'bloque_minutos': 15,
         'maximo_minutos': 120,
         'gracia_minutos': 15,
       },
@@ -117,8 +118,8 @@ class ServidorDemo implements HttpClientAdapter {
         'codigo': 'B',
         'nombre': 'Perímetro',
         'tarifa_hora_centavos': 25,
-        'tarifa_bloque_centavos': 25,
-        'bloque_minutos': 60,
+        'tarifa_bloque_centavos': 13,
+        'bloque_minutos': 30,
         'maximo_minutos': 180,
         'gracia_minutos': 15,
       },
@@ -227,7 +228,7 @@ class ServidorDemo implements HttpClientAdapter {
       apellidos: 'Ramírez',
       rol: 'CONDUCTOR',
     );
-    _crearUsuario(
+    final String carlos = _crearUsuario(
       identificacion: '1100000001',
       nombres: 'Carlos',
       apellidos: 'Jaramillo',
@@ -272,6 +273,14 @@ class ServidorDemo implements HttpClientAdapter {
       'Azul',
     );
     _crearSticker(swift, '04:71:3C:AA:52:18:6E', 'LJ-9Q4R-7TBW');
+    // Reglamento SIMERT, Art. 8: salvoconducto por discapacidad.
+    _vehiculo(swift)['exoneracion'] = <String, dynamic>{
+      'tipo': 'DISCAPACIDAD',
+      'salvoconducto_codigo': 'DMTT-2026-0042',
+      'beneficiario': 'Jorge Ramírez',
+      'vigente_hasta': null,
+      'vigente': true,
+    };
     final String yaris = _crearVehiculo(
       jorge,
       'PBA-4471',
@@ -330,18 +339,98 @@ class ServidorDemo implements HttpClientAdapter {
     // 25 ¢ el saldo queda en $4.50.
     _saldos[maria] = 0;
     _movimientos[maria] = <Map<String, dynamic>>[];
-    for (final ({int dias, int minutos, bool credito, int monto, String concepto, String referencia})
-        m in <({int dias, int minutos, bool credito, int monto, String concepto, String referencia})>[
-      (dias: 7, minutos: 0, credito: true, monto: 500, concepto: 'RECARGA', referencia: 'SIM-8Q2D'),
-      (dias: 6, minutos: 0, credito: false, monto: 100, concepto: 'PARQUEO', referencia: 'Zona A · LBC-1234'),
-      (dias: 6, minutos: -75, credito: true, monto: 50, concepto: 'REEMBOLSO', referencia: 'Zona A · LBC-1234'),
-      (dias: 4, minutos: 0, credito: false, monto: 100, concepto: 'PARQUEO', referencia: 'Zona A · LBC-1234'),
-      (dias: 3, minutos: 0, credito: false, monto: 75, concepto: 'PARQUEO', referencia: 'Zona B · LBC-1234'),
-      (dias: 3, minutos: -50, credito: true, monto: 50, concepto: 'REEMBOLSO', referencia: 'Zona B · LBC-1234'),
-      (dias: 1, minutos: 0, credito: true, monto: 200, concepto: 'RECARGA', referencia: 'SIM-4F7K'),
-      (dias: 0, minutos: 180, credito: false, monto: 100, concepto: 'PARQUEO', referencia: 'Zona A · LBC-1234'),
-      (dias: 0, minutos: 95, credito: true, monto: 25, concepto: 'REEMBOLSO', referencia: 'Zona A · LBC-1234'),
-    ]) {
+    for (final ({
+          int dias,
+          int minutos,
+          bool credito,
+          int monto,
+          String concepto,
+          String referencia,
+        })
+        m
+        in <
+          ({
+            int dias,
+            int minutos,
+            bool credito,
+            int monto,
+            String concepto,
+            String referencia,
+          })
+        >[
+          (
+            dias: 7,
+            minutos: 0,
+            credito: true,
+            monto: 500,
+            concepto: 'RECARGA',
+            referencia: 'SIM-8Q2D',
+          ),
+          (
+            dias: 6,
+            minutos: 0,
+            credito: false,
+            monto: 100,
+            concepto: 'PARQUEO',
+            referencia: 'Zona A · LBC-1234',
+          ),
+          (
+            dias: 6,
+            minutos: -75,
+            credito: true,
+            monto: 50,
+            concepto: 'REEMBOLSO',
+            referencia: 'Zona A · LBC-1234',
+          ),
+          (
+            dias: 4,
+            minutos: 0,
+            credito: false,
+            monto: 100,
+            concepto: 'PARQUEO',
+            referencia: 'Zona A · LBC-1234',
+          ),
+          (
+            dias: 3,
+            minutos: 0,
+            credito: false,
+            monto: 75,
+            concepto: 'PARQUEO',
+            referencia: 'Zona B · LBC-1234',
+          ),
+          (
+            dias: 3,
+            minutos: -50,
+            credito: true,
+            monto: 50,
+            concepto: 'REEMBOLSO',
+            referencia: 'Zona B · LBC-1234',
+          ),
+          (
+            dias: 1,
+            minutos: 0,
+            credito: true,
+            monto: 200,
+            concepto: 'RECARGA',
+            referencia: 'SIM-4F7K',
+          ),
+          (
+            dias: 0,
+            minutos: 180,
+            credito: false,
+            monto: 100,
+            concepto: 'PARQUEO',
+            referencia: 'Zona A · LBC-1234',
+          ),
+          (
+            dias: 0,
+            minutos: 95,
+            credito: true,
+            monto: 25,
+            concepto: 'REEMBOLSO',
+            referencia: 'Zona A · LBC-1234',
+          ),
+        ]) {
       _registrarMovimiento(
         maria,
         credito: m.credito,
@@ -352,6 +441,28 @@ class ServidorDemo implements HttpClientAdapter {
       );
     }
     _reordenarMovimientos(maria);
+
+    // Boleta por no registrar la ocupación del Aveo de María (Art. 6 y 11),
+    // para la pantalla "Multas" del conductor.
+    _infracciones.add(
+      _nuevaInfraccion(
+          controladorId: carlos,
+          motivo: 'SIN_REGISTRO',
+          placa: 'LBC-1234',
+          vehiculoId: aveo,
+          minutos: 0,
+          monto: 300,
+          cepo: false,
+          grua: false,
+          observacion: 'Estacionado sin registrar en Bolívar y Colón.',
+          creada: ahora.subtract(const Duration(days: 2, hours: 3)),
+        )
+        ..['evidencias'] = <String>[
+          'INCUMPLIMIENTO',
+          'VEHICULO',
+          'BOLETA_FIJADA',
+        ],
+    );
 
     // Verificaciones recientes del turno (pantalla 10 del PDF).
     _verificaciones.addAll(<Map<String, dynamic>>[
@@ -457,9 +568,14 @@ class ServidorDemo implements HttpClientAdapter {
     required DateTime inicio,
   }) {
     final Map<String, dynamic> zona = _zona(tramo.zona);
-    final int maximo = zona['maximo_minutos'] as int;
+    final String exoneracion = _exoneracionVigente(_vehiculo(vehiculoId));
+    final int maximoZona = zona['maximo_minutos'] as int;
+    // Disp. Gral. Quinta: con discapacidad el máximo es 2 horas.
+    final int maximo = exoneracion == 'DISCAPACIDAD'
+        ? math.min(maximoZona, 120)
+        : maximoZona;
     final int bloque = zona['bloque_minutos'] as int;
-    final int tarifa = zona['tarifa_bloque_centavos'] as int;
+    final int tarifaHora = zona['tarifa_hora_centavos'] as int;
     return _Sesion(
       id: _uuid.v4(),
       vehiculoId: vehiculoId,
@@ -468,9 +584,26 @@ class ServidorDemo implements HttpClientAdapter {
       vence: inicio.add(Duration(minutes: maximo)),
       maximoMinutos: maximo,
       bloqueMinutos: bloque,
-      tarifaBloque: tarifa,
-      reservado: (maximo ~/ bloque) * tarifa,
+      tarifaBloque: zona['tarifa_bloque_centavos'] as int,
+      tarifaHora: tarifaHora,
+      exoneracion: exoneracion,
+      reservado: exoneracion == 'NINGUNA'
+          ? costoFracciones(maximo ~/ bloque, tarifaHora, bloque)
+          : 0,
     );
+  }
+
+  /// Reglamento SIMERT, Art. 12: N fracciones de 12,5 ¢ redondeadas una vez
+  /// al centavo superior (13, 25, 38, 50 …). Igual que el backend.
+  static int costoFracciones(int fracciones, int tarifaHora, int bloque) =>
+      (fracciones * tarifaHora * bloque + 59) ~/ 60;
+
+  String _exoneracionVigente(Map<String, dynamic> vehiculo) {
+    final Object? exoneracion = vehiculo['exoneracion'];
+    if (exoneracion is! Map || exoneracion['vigente'] != true) {
+      return 'NINGUNA';
+    }
+    return exoneracion['tipo'] as String;
   }
 
   Map<String, dynamic> _verificacion({
@@ -502,17 +635,18 @@ class ServidorDemo implements HttpClientAdapter {
   }) {
     final int saldo = (_saldos[usuarioId] ?? 0) + (credito ? monto : -monto);
     _saldos[usuarioId] = saldo;
-    _movimientos
-        .putIfAbsent(usuarioId, () => <Map<String, dynamic>>[])
-        .insert(0, <String, dynamic>{
-          'id': _uuid.v4(),
-          'tipo': credito ? 'CREDITO' : 'DEBITO',
-          'monto_centavos': monto,
-          'saldo_resultante_centavos': saldo,
-          'concepto': concepto,
-          'referencia': referencia,
-          'creado_en': _iso(fecha ?? _ahora),
-        });
+    _movimientos.putIfAbsent(usuarioId, () => <Map<String, dynamic>>[]).insert(
+      0,
+      <String, dynamic>{
+        'id': _uuid.v4(),
+        'tipo': credito ? 'CREDITO' : 'DEBITO',
+        'monto_centavos': monto,
+        'saldo_resultante_centavos': saldo,
+        'concepto': concepto,
+        'referencia': referencia,
+        'creado_en': _iso(fecha ?? _ahora),
+      },
+    );
   }
 
   /// Orden descendente por fecha y saldo resultante coherente.
@@ -564,7 +698,10 @@ class ServidorDemo implements HttpClientAdapter {
     String bloque() => <String>[
       for (int i = 0; i < 4; i++) alfabeto[_azar.nextInt(alfabeto.length)],
     ].join();
-    return LecturaSticker(uid: uid, codigoImpreso: 'LJ-${bloque()}-${bloque()}');
+    return LecturaSticker(
+      uid: uid,
+      codigoImpreso: 'LJ-${bloque()}-${bloque()}',
+    );
   }
 
   // --------------------------------------------------------------- Adaptador
@@ -690,16 +827,26 @@ class ServidorDemo implements HttpClientAdapter {
           ),
         );
       case ('GET', ['fiscalizacion', 'infracciones']):
-        return _ok(_pagina(_infraccionesDe(_controlador(o)), consulta));
+        return _ok(
+          _pagina(<Map<String, dynamic>>[
+            for (final Map<String, dynamic> i in _infraccionesDe(
+              _controlador(o),
+            ))
+              _infraccionJson(i),
+          ], consulta),
+        );
       case ('POST', ['fiscalizacion', 'infracciones']):
         return _registrarInfraccion(o);
-      case ('POST', [
-        'fiscalizacion',
-        'infracciones',
-        final String id,
-        'evidencia',
-      ]):
+      case (
+        'POST',
+        ['fiscalizacion', 'infracciones', final String id, 'evidencia'],
+      ):
         return _adjuntarEvidencia(o, id);
+      // ---- Infracciones (Reglamento SIMERT)
+      case ('GET', ['infracciones']):
+        return _infraccionesPorPlaca(o, consulta);
+      case ('POST', ['infracciones', final String id, 'pago']):
+        return _conIdempotencia(o, () => _pagarInfraccion(o, id));
     }
     throw _ErrorDemo(
       404,
@@ -818,7 +965,9 @@ class ServidorDemo implements HttpClientAdapter {
         'El token no es válido o expiró.',
       );
     }
-    return _ok(_emitirTokens(_usuarios.firstWhere((u) => u['id'] == usuarioId)));
+    return _ok(
+      _emitirTokens(_usuarios.firstWhere((u) => u['id'] == usuarioId)),
+    );
   }
 
   Map<String, dynamic> _emitirTokens(Map<String, dynamic> usuario) {
@@ -980,7 +1129,9 @@ class ServidorDemo implements HttpClientAdapter {
       );
     }
     final Map<String, dynamic>? pendiente = _ordenes
-        .where((x) => x['usuario_id'] == usuarioId && x['estado'] == 'PENDIENTE')
+        .where(
+          (x) => x['usuario_id'] == usuarioId && x['estado'] == 'PENDIENTE',
+        )
         .firstOrNull;
     if (pendiente != null) {
       throw _ErrorDemo(
@@ -1084,12 +1235,14 @@ class ServidorDemo implements HttpClientAdapter {
       'fin_en': s.fin == null ? null : _iso(s.fin!),
       'minutos_transcurridos': transcurridos,
       'minutos_restantes': s.activa ? restantes : 0,
+      'tarifa_hora_centavos': s.tarifaHora,
       'tarifa_bloque_centavos': s.tarifaBloque,
       'bloque_minutos': s.bloqueMinutos,
       'maximo_minutos': s.maximoMinutos,
       'monto_reservado_centavos': s.reservado,
       'monto_cobrado_centavos': s.cobrado,
       'reembolso_centavos': s.reembolso,
+      'exoneracion': s.exoneracion,
     };
   }
 
@@ -1163,13 +1316,15 @@ class ServidorDemo implements HttpClientAdapter {
       );
     }
     _sesiones.add(sesion);
-    _registrarMovimiento(
-      usuarioId,
-      credito: false,
-      monto: sesion.reservado,
-      concepto: 'PARQUEO',
-      referencia: 'Zona ${tramo.zona} · $placa',
-    );
+    if (sesion.reservado > 0) {
+      _registrarMovimiento(
+        usuarioId,
+        credito: false,
+        monto: sesion.reservado,
+        concepto: 'PARQUEO',
+        referencia: 'Zona ${tramo.zona} · $placa',
+      );
+    }
     return (estado: 201, cuerpo: _sesionJson(sesion));
   }
 
@@ -1177,18 +1332,17 @@ class ServidorDemo implements HttpClientAdapter {
     final String usuarioId = _usuario(o)['id'] as String;
     final _Sesion sesion = _sesionPropia(o, id);
     if (!sesion.activa) {
-      throw const _ErrorDemo(
-        409,
-        'CONFLICTO',
-        'La sesión ya fue finalizada.',
-      );
+      throw const _ErrorDemo(409, 'CONFLICTO', 'La sesión ya fue finalizada.');
     }
     final DateTime fin = _ahora;
     final int minutos = math.max(1, fin.difference(sesion.inicio).inMinutes);
-    final int bloques = (minutos / sesion.bloqueMinutos).ceil();
+    final int bloques = math.min(
+      math.max(1, (minutos / sesion.bloqueMinutos).ceil()),
+      sesion.maximoMinutos ~/ sesion.bloqueMinutos,
+    );
     final int cobrado = math.min(
       sesion.reservado,
-      math.max(1, bloques) * sesion.tarifaBloque,
+      costoFracciones(bloques, sesion.tarifaHora, sesion.bloqueMinutos),
     );
     sesion
       ..fin = fin
@@ -1260,7 +1414,7 @@ class ServidorDemo implements HttpClientAdapter {
     if (excedidos <= 120) {
       return (minutos: excedidos, monto: 1000, cepo: true, grua: false);
     }
-    return (minutos: excedidos, monto: 4000, cepo: false, grua: true);
+    return (minutos: excedidos, monto: 4000, cepo: true, grua: true);
   }
 
   ({int estado, Object cuerpo}) _consultaFiscal(
@@ -1284,7 +1438,9 @@ class ServidorDemo implements HttpClientAdapter {
     } else if (codigo != null) {
       metodo = 'CODIGO';
       final Map<String, dynamic>? sticker = _stickers
-          .where((s) => s['codigo_impreso'] == codigo && s['estado'] == 'ACTIVO')
+          .where(
+            (s) => s['codigo_impreso'] == codigo && s['estado'] == 'ACTIVO',
+          )
           .firstOrNull;
       vehiculo = sticker == null
           ? null
@@ -1294,15 +1450,11 @@ class ServidorDemo implements HttpClientAdapter {
       vehiculo = _vehiculos.where((v) => v['placa'] == placa).firstOrNull;
     }
     if (vehiculo == null) {
-      throw _ErrorDemo(
-        404,
-        'NO_ENCONTRADO',
-        switch (metodo) {
-          'NFC' => 'El sticker leído no está vinculado a ningún vehículo.',
-          'CODIGO' => 'No se encontró un sticker activo con el código $codigo.',
-          _ => 'No se encontró el vehículo con placa $placa.',
-        },
-      );
+      throw _ErrorDemo(404, 'NO_ENCONTRADO', switch (metodo) {
+        'NFC' => 'El sticker leído no está vinculado a ningún vehículo.',
+        'CODIGO' => 'No se encontró un sticker activo con el código $codigo.',
+        _ => 'No se encontró el vehículo con placa $placa.',
+      });
     }
     _Sesion? sesion;
     for (final _Sesion s in _sesiones) {
@@ -1374,6 +1526,11 @@ class ServidorDemo implements HttpClientAdapter {
   ({int estado, Object cuerpo}) _registrarInfraccion(RequestOptions o) {
     final Map<String, dynamic> controlador = _controlador(o);
     final Map<String, dynamic> cuerpo = _cuerpo(o);
+    final String motivo = '${cuerpo['motivo'] ?? 'EXCESO_TIEMPO'}';
+    final String observacion = '${cuerpo['observacion'] ?? ''}'.trim();
+    if (motivo == 'SIN_REGISTRO') {
+      return _registrarSinRegistro(controlador, cuerpo, observacion);
+    }
     final String sesionId = '${cuerpo['sesion_id'] ?? ''}';
     final _Sesion sesion = _sesiones.firstWhere(
       (s) => s.id == sesionId,
@@ -1406,31 +1563,186 @@ class ServidorDemo implements HttpClientAdapter {
     final ({int minutos, int monto, bool cepo, bool grua}) sancion = _sancion(
       excedidos,
     );
-    final String observacion = '${cuerpo['observacion'] ?? ''}'.trim();
-    final Map<String, dynamic> infraccion = <String, dynamic>{
-      'id': _uuid.v4(),
-      'sesion_id': sesionId,
-      'vehiculo_id': sesion.vehiculoId,
-      'placa': _vehiculo(sesion.vehiculoId)['placa'],
-      'controlador_id': controlador['id'],
-      'minutos_excedidos': sancion.minutos,
-      'monto_centavos': sancion.monto,
-      'cepo': sancion.cepo,
-      'grua': sancion.grua,
-      'estado': 'REGISTRADA',
-      'observacion': observacion.isEmpty ? null : observacion,
-      'evidencia_url': null,
-      'creada_en': _iso(_ahora),
-    };
+    final Map<String, dynamic> infraccion = _nuevaInfraccion(
+      controladorId: controlador['id'] as String,
+      motivo: 'EXCESO_TIEMPO',
+      placa: _vehiculo(sesion.vehiculoId)['placa'] as String,
+      vehiculoId: sesion.vehiculoId,
+      sesionId: sesionId,
+      minutos: sancion.minutos,
+      monto: sancion.monto,
+      cepo: sancion.cepo,
+      grua: sancion.grua,
+      observacion: observacion,
+    );
     _infracciones.add(infraccion);
-    return (estado: 201, cuerpo: infraccion);
+    return (estado: 201, cuerpo: _infraccionJson(infraccion));
+  }
+
+  /// Art. 6 y 19: boleta por no registrar la ocupación, aunque la placa no
+  /// esté en la app.
+  ({int estado, Object cuerpo}) _registrarSinRegistro(
+    Map<String, dynamic> controlador,
+    Map<String, dynamic> cuerpo,
+    String observacion,
+  ) {
+    final String placa = '${cuerpo['placa'] ?? ''}'.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{3}-[0-9]{3,4}$').hasMatch(placa)) {
+      throw const _ErrorDemo(
+        422,
+        'VALIDACION_INVALIDA',
+        'La placa tiene el formato ABC-1234.',
+      );
+    }
+    final Map<String, dynamic>? vehiculo = _vehiculos
+        .where((v) => v['placa'] == placa)
+        .firstOrNull;
+    if (vehiculo != null) {
+      if (_exoneracionVigente(vehiculo) == 'DISCAPACIDAD') {
+        throw _ErrorDemo(
+          422,
+          'VEHICULO_EXONERADO',
+          'El vehículo $placa tiene salvoconducto vigente.',
+        );
+      }
+      if (_sesiones.any((s) => s.activa && s.vehiculoId == vehiculo['id'])) {
+        throw const _ErrorDemo(
+          422,
+          'VALIDACION_INVALIDA',
+          'El vehículo tiene una sesión activa: usa EXCESO_TIEMPO.',
+        );
+      }
+    }
+    final DateTime hoyLoja = _ahora.subtract(const Duration(hours: 5));
+    final DateTime inicioDia = DateTime.utc(
+      hoyLoja.year,
+      hoyLoja.month,
+      hoyLoja.day,
+    ).add(const Duration(hours: 5));
+    if (_infracciones.any(
+      (i) =>
+          i['placa'] == placa &&
+          i['motivo'] == 'SIN_REGISTRO' &&
+          i['estado'] != 'ANULADA' &&
+          !DateTime.parse(i['creada_en'] as String).isBefore(inicioDia),
+    )) {
+      throw const _ErrorDemo(
+        409,
+        'INFRACCION_DUPLICADA',
+        'La placa ya tiene una boleta por no registrar la ocupación hoy.',
+      );
+    }
+    final Map<String, dynamic> infraccion = _nuevaInfraccion(
+      controladorId: controlador['id'] as String,
+      motivo: 'SIN_REGISTRO',
+      placa: placa,
+      vehiculoId: vehiculo?['id'] as String?,
+      minutos: 0,
+      monto: 300,
+      cepo: false,
+      grua: false,
+      observacion: observacion,
+    );
+    _infracciones.add(infraccion);
+    return (estado: 201, cuerpo: _infraccionJson(infraccion));
+  }
+
+  Map<String, dynamic> _nuevaInfraccion({
+    required String controladorId,
+    required String motivo,
+    required String placa,
+    required int minutos,
+    required int monto,
+    required bool cepo,
+    required bool grua,
+    String? vehiculoId,
+    String? sesionId,
+    String? observacion,
+    DateTime? creada,
+  }) {
+    final DateTime fecha = creada ?? _ahora;
+    _numeroBoleta += 1;
+    return <String, dynamic>{
+      'id': _uuid.v4(),
+      'numero_boleta': _numeroBoleta,
+      'motivo': motivo,
+      'sesion_id': sesionId,
+      'vehiculo_id': vehiculoId,
+      'placa': placa,
+      'controlador_id': controladorId,
+      'minutos_excedidos': minutos,
+      'monto_centavos': monto,
+      'cepo': cepo,
+      'grua': grua,
+      'estado': 'REGISTRADA',
+      'observacion': (observacion?.isEmpty ?? true) ? null : observacion,
+      'evidencias': <String>[],
+      'vence_plazo_en': _iso(finDePlazo(fecha)),
+      'pagada_en': null,
+      'motivo_estado': null,
+      'creada_en': _iso(fecha),
+    };
+  }
+
+  /// Art. 15-16: 10 días hábiles (lunes a viernes, hora de Loja) desde el día
+  /// siguiente a la notificación; vence al terminar el décimo.
+  static DateTime finDePlazo(DateTime notificada) {
+    final DateTime local = notificada.toUtc().subtract(
+      const Duration(hours: 5),
+    );
+    DateTime dia = DateTime.utc(local.year, local.month, local.day);
+    int contados = 0;
+    while (contados < 10) {
+      dia = dia.add(const Duration(days: 1));
+      if (dia.weekday <= DateTime.friday) {
+        contados += 1;
+      }
+    }
+    return dia.add(const Duration(days: 1, hours: 5));
+  }
+
+  /// Respuesta `Infraccion`; `publica` oculta fotos y observación (Art. 11).
+  Map<String, dynamic> _infraccionJson(
+    Map<String, dynamic> i, {
+    bool publica = false,
+  }) {
+    final List<String> tipos = (i['evidencias'] as List<dynamic>)
+        .cast<String>();
+    final String estado = i['estado'] as String;
+    final DateTime vence = DateTime.parse(i['vence_plazo_en'] as String);
+    final String id = i['id'] as String;
+    return <String, dynamic>{
+      ...i,
+      'observacion': publica ? null : i['observacion'],
+      'evidencia_url': !publica && tipos.contains('INCUMPLIMIENTO')
+          ? '$urlBase/evidencias/$id'
+          : null,
+      'evidencias': publica
+          ? <Map<String, dynamic>>[]
+          : <Map<String, dynamic>>[
+              for (final String tipo in tipos)
+                <String, dynamic>{
+                  'tipo': tipo,
+                  'url': '$urlBase/evidencias/$id?tipo=$tipo',
+                  'creada_en': i['creada_en'],
+                },
+            ],
+      'evidencia_completa': <String>[
+        'INCUMPLIMIENTO',
+        'VEHICULO',
+        'BOLETA_FIJADA',
+      ].every(tipos.contains),
+      'plazo_vigente':
+          (estado == 'REGISTRADA' || estado == 'IMPUGNADA') &&
+          _ahora.isBefore(vence),
+    };
   }
 
   ({int estado, Object cuerpo}) _adjuntarEvidencia(
     RequestOptions o,
     String id,
   ) {
-    _controlador(o);
+    final Map<String, dynamic> controlador = _controlador(o);
     final Map<String, dynamic> infraccion = _infracciones.firstWhere(
       (i) => i['id'] == id,
       orElse: () => throw const _ErrorDemo(
@@ -1439,15 +1751,122 @@ class ServidorDemo implements HttpClientAdapter {
         'No se encontró la infracción.',
       ),
     );
-    if (infraccion['evidencia_url'] != null) {
+    if (infraccion['controlador_id'] != controlador['id']) {
+      throw const _ErrorDemo(
+        403,
+        'SIN_PERMISO',
+        'Solo el controlador que la registró puede adjuntar la foto.',
+      );
+    }
+    String tipo = 'INCUMPLIMIENTO';
+    final Object? datos = o.data;
+    if (datos is FormData) {
+      for (final MapEntry<String, String> campo in datos.fields) {
+        if (campo.key == 'tipo') {
+          tipo = campo.value;
+        }
+      }
+    }
+    final List<String> tipos = (infraccion['evidencias'] as List<dynamic>)
+        .cast<String>();
+    if (infraccion['estado'] != 'REGISTRADA' || tipos.contains(tipo)) {
       throw const _ErrorDemo(
         409,
         'CONFLICTO',
-        'La infracción ya tiene una foto de evidencia.',
+        'La infracción ya tiene esa foto o no está registrada.',
       );
     }
-    infraccion['evidencia_url'] = '$urlBase/evidencias/$id.jpg';
-    return _ok(infraccion);
+    infraccion['evidencias'] = <String>[...tipos, tipo];
+    return _ok(_infraccionJson(infraccion));
+  }
+
+  ({int estado, Object cuerpo}) _infraccionesPorPlaca(
+    RequestOptions o,
+    Map<String, String> consulta,
+  ) {
+    final Map<String, dynamic> usuario = _usuario(o);
+    final String placa = (consulta['placa'] ?? '').trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{3}-[0-9]{3,4}$').hasMatch(placa)) {
+      throw const _ErrorDemo(
+        422,
+        'VALIDACION_INVALIDA',
+        'La placa tiene el formato ABC-1234.',
+      );
+    }
+    final List<Map<String, dynamic>> filas = <Map<String, dynamic>>[
+      for (final Map<String, dynamic> i in _infracciones.reversed)
+        if (i['placa'] == placa)
+          _infraccionJson(
+            i,
+            publica:
+                usuario['rol'] == 'CONDUCTOR' &&
+                (i['vehiculo_id'] == null ||
+                    _vehiculo(i['vehiculo_id'] as String)['usuario_id'] !=
+                        usuario['id']),
+          ),
+    ];
+    return _ok(_pagina(filas, consulta));
+  }
+
+  /// Art. 16: pago voluntario con el saldo dentro del plazo.
+  ({int estado, Object cuerpo}) _pagarInfraccion(RequestOptions o, String id) {
+    final String usuarioId = _usuario(o)['id'] as String;
+    final Map<String, dynamic> infraccion = _infracciones.firstWhere(
+      (i) => i['id'] == id,
+      orElse: () => throw const _ErrorDemo(
+        404,
+        'NO_ENCONTRADO',
+        'No se encontró la infracción.',
+      ),
+    );
+    final String? vehiculoId = infraccion['vehiculo_id'] as String?;
+    if (vehiculoId == null ||
+        _vehiculo(vehiculoId)['usuario_id'] != usuarioId) {
+      throw const _ErrorDemo(
+        403,
+        'SIN_PERMISO',
+        'Solo el propietario del vehículo puede pagar la multa.',
+      );
+    }
+    final String estado = infraccion['estado'] as String;
+    if (estado != 'REGISTRADA' && estado != 'IMPUGNADA') {
+      throw _ErrorDemo(
+        409,
+        'INFRACCION_NO_PAGABLE',
+        'La infracción está $estado y ya no se paga en la app.',
+      );
+    }
+    final DateTime vence = DateTime.parse(
+      infraccion['vence_plazo_en'] as String,
+    );
+    if (estado == 'REGISTRADA' && !_ahora.isBefore(vence)) {
+      throw const _ErrorDemo(
+        422,
+        'PLAZO_VENCIDO',
+        'Pasó el plazo de 10 días hábiles para el pago voluntario.',
+      );
+    }
+    final int monto = infraccion['monto_centavos'] as int;
+    final int saldo = _saldos[usuarioId] ?? 0;
+    if (saldo < monto) {
+      throw _ErrorDemo(
+        422,
+        'SALDO_INSUFICIENTE',
+        'Se requieren $monto centavos y el saldo es $saldo.',
+        <String, dynamic>{'requerido_centavos': monto, 'saldo_centavos': saldo},
+      );
+    }
+    _registrarMovimiento(
+      usuarioId,
+      credito: false,
+      monto: monto,
+      concepto: 'MULTA',
+      referencia: 'Boleta ${infraccion['numero_boleta']}',
+    );
+    infraccion
+      ..['estado'] = 'PAGADA'
+      ..['pagada_en'] = _iso(_ahora);
+    return _ok(_infraccionJson(infraccion));
   }
 
   // ------------------------------------------------------------ Utilidades
@@ -1498,7 +1917,9 @@ class _Sesion {
     required this.maximoMinutos,
     required this.bloqueMinutos,
     required this.tarifaBloque,
+    required this.tarifaHora,
     required this.reservado,
+    this.exoneracion = 'NINGUNA',
   });
 
   final String id;
@@ -1509,7 +1930,9 @@ class _Sesion {
   final int maximoMinutos;
   final int bloqueMinutos;
   final int tarifaBloque;
+  final int tarifaHora;
   final int reservado;
+  final String exoneracion;
   DateTime? fin;
   int? cobrado;
   int? reembolso;
@@ -1547,7 +1970,10 @@ class _TramoDemo {
   static const double _mPorGradoLon = 111050; // cos(-4°) × 111 320
 
   bool contiene(double latitud, double longitud) =>
-      latitud >= sur && latitud <= norte && longitud >= oeste && longitud <= este;
+      latitud >= sur &&
+      latitud <= norte &&
+      longitud >= oeste &&
+      longitud <= este;
 
   /// Distancia aproximada en metros al borde del rectángulo.
   double distanciaM(double latitud, double longitud) {
@@ -1627,7 +2053,8 @@ class _ErrorDemo implements Exception {
       'codigo': codigo,
       'mensaje': mensaje,
       'detalle': detalle,
-      'trace_id': 'demo${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}',
+      'trace_id':
+          'demo${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}',
     },
   };
 }

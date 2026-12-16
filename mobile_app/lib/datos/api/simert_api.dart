@@ -357,16 +357,22 @@ class SimertApi {
     return Pagina.desdeJson(_json(r), Infraccion.desdeJson);
   }
 
-  /// `POST /fiscalizacion/infracciones`: el monto lo calcula el servidor.
+  /// `POST /fiscalizacion/infracciones`: emite la boleta (Reglamento SIMERT,
+  /// Art. 14). Con `EXCESO_TIEMPO` va la sesión; con `SIN_REGISTRO`, la placa.
+  /// El monto lo calcula el servidor.
   Future<Infraccion> registrarInfraccion({
-    required String sesionId,
+    String? sesionId,
+    String? placa,
+    MotivoInfraccion motivo = MotivoInfraccion.excesoTiempo,
     String? observacion,
   }) async {
     final Response<dynamic> r = await _enviar(
       'POST',
       '/fiscalizacion/infracciones',
       cuerpo: <String, dynamic>{
-        'sesion_id': sesionId,
+        'motivo': motivo.codigo,
+        'sesion_id': ?sesionId,
+        'placa': ?placa,
         if (observacion != null && observacion.isNotEmpty)
           'observacion': observacion,
       },
@@ -375,23 +381,59 @@ class SimertApi {
   }
 
   /// `POST /fiscalizacion/infracciones/{infraccion_id}/evidencia`
-  /// (multipart, JPEG o PNG, máximo 5 MB).
+  /// (multipart, JPEG o PNG, máximo 5 MB, una foto por `tipo`).
   Future<Infraccion> adjuntarEvidencia({
     required String infraccionId,
     required Uint8List bytes,
     required String nombreArchivo,
+    TipoEvidencia tipo = TipoEvidencia.incumplimiento,
   }) async {
     final bool esPng = nombreArchivo.toLowerCase().endsWith('.png');
     final Response<dynamic> r = await _enviar(
       'POST',
       '/fiscalizacion/infracciones/$infraccionId/evidencia',
       cuerpo: FormData.fromMap(<String, dynamic>{
+        'tipo': tipo.codigo,
         'foto': MultipartFile.fromBytes(
           bytes,
           filename: nombreArchivo,
           contentType: DioMediaType('image', esPng ? 'png' : 'jpeg'),
         ),
       }),
+    );
+    return Infraccion.desdeJson(_json(r));
+  }
+
+  // --------------------------------------------------------- Infracciones
+
+  /// `GET /infracciones?placa=`: notificaciones de una placa (Art. 11).
+  Future<Pagina<Infraccion>> infraccionesPorPlaca(
+    String placa, {
+    int limite = 20,
+    String? cursor,
+  }) async {
+    final Response<dynamic> r = await _enviar(
+      'GET',
+      '/infracciones',
+      consulta: <String, dynamic>{
+        'placa': placa,
+        'limite': limite,
+        'cursor': ?cursor,
+      },
+    );
+    return Pagina.desdeJson(_json(r), Infraccion.desdeJson);
+  }
+
+  /// `POST /infracciones/{infraccion_id}/pago` con `Idempotency-Key`
+  /// (pago voluntario con el saldo, Art. 16).
+  Future<Infraccion> pagarInfraccion(
+    String infraccionId, {
+    required String claveIdempotencia,
+  }) async {
+    final Response<dynamic> r = await _enviar(
+      'POST',
+      '/infracciones/$infraccionId/pago',
+      cabeceras: <String, String>{'Idempotency-Key': claveIdempotencia},
     );
     return Infraccion.desdeJson(_json(r));
   }

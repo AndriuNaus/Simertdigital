@@ -35,10 +35,17 @@ class Zona {
   final int maximoMinutos;
   final int graciaMinutos;
 
-  /// Reserva que se debita al iniciar: todos los bloques del máximo continuo
-  /// (Zona A: 4 × 25 = 100 ¢; Zona B: 3 × 25 = 75 ¢).
+  /// Precio de [fracciones] fracciones (Res. 33-A-2025, Art. 12): fracciones
+  /// de 12,5 ¢ redondeadas una sola vez al centavo superior (13, 25, 38, 50…),
+  /// igual que `costo_fracciones` del backend.
+  int costoFracciones(int fracciones) => bloqueMinutos == 0
+      ? 0
+      : (fracciones * tarifaHoraCentavos * bloqueMinutos + 59) ~/ 60;
+
+  /// Reserva que se debita al iniciar: todas las fracciones del máximo
+  /// continuo (Zona A: 8 × 15 min = 100 ¢; Zona B: 6 × 30 min = 75 ¢).
   int get reservaMaximaCentavos =>
-      (maximoMinutos ~/ bloqueMinutos) * tarifaBloqueCentavos;
+      bloqueMinutos == 0 ? 0 : costoFracciones(maximoMinutos ~/ bloqueMinutos);
 }
 
 /// Espejo de `components.schemas.Tramo`. La geocerca llega como GeoJSON

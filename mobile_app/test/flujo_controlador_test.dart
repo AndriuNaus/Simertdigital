@@ -57,12 +57,13 @@ void main() {
     expect(find.byKey(const Key('boton-registrar-novedad')), findsNothing);
   });
 
-  testWidgets('búsqueda por placa VENCIDO registra la novedad con foto', (
+  testWidgets('búsqueda por placa VENCIDO emite la boleta con sus 3 fotos', (
     tester,
   ) async {
+    final List<String> fotos = <String>[];
     final ApiFalsa api = await montarApp(
       tester,
-      tamano: const Size(400, 1600),
+      tamano: const Size(400, 2000),
       rutas: <String, Manejador>{
         ...rutasControlador(),
         'GET /fiscalizacion/consulta': responder(consultaFiscalJson()),
@@ -70,8 +71,10 @@ void main() {
           infraccionJson(),
           estado: 201,
         ),
-        'POST /fiscalizacion/infracciones/ee000000-0000-4000-8000-00000000000e/evidencia':
-            responder(infraccionJson(evidencia: 'https://firmada/foto.jpg')),
+        'POST /fiscalizacion/infracciones/$idInfraccion/evidencia': (p) {
+          fotos.add(p.json['tipo'] as String);
+          return RespuestaFalsa(200, infraccionJson(fotos: fotos));
+        },
       },
     );
     await tester.tap(find.byKey(const Key('boton-busqueda-manual')));
@@ -96,8 +99,16 @@ void main() {
       find.byKey(const Key('campo-observacion')),
       'Vehículo frente al local 12-34.',
     );
-    await tester.tap(find.text('Adjuntar foto de evidencia'));
-    await tester.pumpAndSettle();
+    for (final String tipo in <String>[
+      'INCUMPLIMIENTO',
+      'VEHICULO',
+      'BOLETA_FIJADA',
+    ]) {
+      await tester.ensureVisible(find.byKey(Key('boton-foto-$tipo')));
+      await tester.tap(find.byKey(Key('boton-foto-$tipo')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('3 de 3 fotos'), findsOneWidget);
     await tester.ensureVisible(
       find.byKey(const Key('boton-registrar-novedad')),
     );
@@ -107,16 +118,186 @@ void main() {
     expect(
       api.de('POST /fiscalizacion/infracciones').single.json,
       <String, dynamic>{
+        'motivo': 'EXCESO_TIEMPO',
         'sesion_id': idSesion,
         'observacion': 'Vehículo frente al local 12-34.',
       },
     );
+    expect(fotos, <String>['INCUMPLIMIENTO', 'VEHICULO', 'BOLETA_FIJADA']);
+    expect(find.textContaining('Boleta B-000123'), findsOneWidget);
+    expect(find.text('Boleta completa con las 3 fotos'), findsOneWidget);
+    expect(find.byKey(const Key('boton-verificar-siguiente')), findsOneWidget);
+  });
+
+  testWidgets('con una sola foto la boleta queda pendiente de completar', (
+    tester,
+  ) async {
+    final ApiFalsa api = await montarApp(
+      tester,
+      tamano: const Size(400, 2000),
+      rutas: <String, Manejador>{
+        ...rutasControlador(),
+        'GET /fiscalizacion/consulta': responder(consultaFiscalJson()),
+        'POST /fiscalizacion/infracciones': responder(
+          infraccionJson(),
+          estado: 201,
+        ),
+        'POST /fiscalizacion/infracciones/$idInfraccion/evidencia': responder(
+          infraccionJson(fotos: <String>['INCUMPLIMIENTO']),
+        ),
+      },
+    );
+    await tester.tap(find.byKey(const Key('boton-busqueda-manual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Placa'));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('campo-busqueda')), 'PBX-1234');
+    await tester.tap(find.byKey(const Key('boton-consultar')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('boton-foto-INCUMPLIMIENTO')),
+    );
+    await tester.tap(find.byKey(const Key('boton-foto-INCUMPLIMIENTO')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('boton-registrar-novedad')),
+    );
+    await tester.tap(find.byKey(const Key('boton-registrar-novedad')));
+    await tester.pumpAndSettle();
+
     expect(
       api.peticiones.where((p) => p.ruta.endsWith('/evidencia')),
       hasLength(1),
     );
-    expect(find.text('Con foto de evidencia'), findsOneWidget);
-    expect(find.byKey(const Key('boton-verificar-siguiente')), findsOneWidget);
+    expect(
+      find.text('Faltan 2 fotos para completar la boleta'),
+      findsOneWidget,
+    );
+    // Las fotos que faltan se pueden tomar después; la ya subida no.
+    expect(
+      tester
+          .widget<InkWell>(
+            find.descendant(
+              of: find.byKey(const Key('boton-foto-INCUMPLIMIENTO')),
+              matching: find.byType(InkWell),
+            ),
+          )
+          .onTap,
+      isNull,
+    );
+    expect(find.byKey(const Key('boton-foto-VEHICULO')), findsOneWidget);
+  });
+
+  testWidgets('SIN SESIÓN emite la boleta por no registro con la placa', (
+    tester,
+  ) async {
+    final ApiFalsa api = await montarApp(
+      tester,
+      tamano: const Size(400, 2000),
+      rutas: <String, Manejador>{
+        ...rutasControlador(),
+        'GET /fiscalizacion/consulta': responder(
+          consultaFiscalJson(estado: 'SIN_SESION'),
+        ),
+        'POST /fiscalizacion/infracciones': responder(
+          infraccionJson(motivo: 'SIN_REGISTRO', monto: 300),
+          estado: 201,
+        ),
+      },
+    );
+    await tester.tap(find.byKey(const Key('boton-busqueda-manual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Placa'));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('campo-busqueda')), 'PBX-1234');
+    await tester.tap(find.byKey(const Key('boton-consultar')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vehículo sin ocupación registrada'), findsOneWidget);
+    expect(find.byKey(const Key('boton-registrar-novedad')), findsNothing);
+    await tester.tap(find.byKey(const Key('boton-emitir-sin-registro')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('boton-registrar-novedad')),
+    );
+    await tester.tap(find.byKey(const Key('boton-registrar-novedad')));
+    await tester.pumpAndSettle();
+
+    expect(
+      api.de('POST /fiscalizacion/infracciones').single.json,
+      <String, dynamic>{'motivo': 'SIN_REGISTRO', 'placa': 'PBX-1234'},
+    );
+    expect(find.textContaining(r'$3.00'), findsWidgets);
+  });
+
+  testWidgets('SIN SESIÓN con salvoconducto vigente no ofrece boleta', (
+    tester,
+  ) async {
+    final Map<String, dynamic> consulta = consultaFiscalJson(
+      estado: 'SIN_SESION',
+    )..['vehiculo'] = vehiculoJson(exoneracion: exoneracionDiscapacidadJson);
+    await montarApp(
+      tester,
+      tamano: const Size(400, 1600),
+      rutas: <String, Manejador>{
+        ...rutasControlador(),
+        'GET /fiscalizacion/consulta': responder(consulta),
+      },
+    );
+    await tester.tap(find.byKey(const Key('boton-busqueda-manual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Placa'));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('campo-busqueda')), 'PBX-1234');
+    await tester.tap(find.byKey(const Key('boton-consultar')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('vehiculo-exonerado')), findsOneWidget);
+    expect(find.textContaining('Jorge Ramírez'), findsOneWidget);
+    expect(find.byKey(const Key('boton-emitir-sin-registro')), findsNothing);
+  });
+
+  testWidgets('placa que no está en SIMERT ofrece la boleta por no registro', (
+    tester,
+  ) async {
+    final ApiFalsa api = await montarApp(
+      tester,
+      tamano: const Size(400, 1800),
+      rutas: <String, Manejador>{
+        ...rutasControlador(),
+        'GET /fiscalizacion/consulta': (_) => RespuestaFalsa.error(
+          404,
+          'NO_ENCONTRADO',
+          'No hay un vehículo con esa placa.',
+        ),
+        'POST /fiscalizacion/infracciones': responder(
+          infraccionJson(motivo: 'SIN_REGISTRO', monto: 300),
+          estado: 201,
+        ),
+      },
+    );
+    await tester.tap(find.byKey(const Key('boton-busqueda-manual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Placa'));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('campo-busqueda')), 'LOA-0001');
+    await tester.tap(find.byKey(const Key('boton-consultar')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('placa-desconocida')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boton-emitir-sin-registro')));
+    await tester.pumpAndSettle();
+    expect(find.text('Boleta por no registro'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const Key('boton-registrar-novedad')),
+    );
+    await tester.tap(find.byKey(const Key('boton-registrar-novedad')));
+    await tester.pumpAndSettle();
+
+    expect(
+      api.de('POST /fiscalizacion/infracciones').single.json,
+      <String, dynamic>{'motivo': 'SIN_REGISTRO', 'placa': 'LOA-0001'},
+    );
   });
 
   testWidgets('sin conexión la búsqueda queda pendiente y no muestra estado', (

@@ -833,13 +833,101 @@ abstract class AppLocalizations {
   ///
   /// In es, this message translates to:
   /// **'Servidor, NFC, GPS y cámara simulados. Los datos se pierden al salir. Contraseña de todas las cuentas: {contrasena}.\n• Conductor: {conductor} (María)\n• Controlador: {controlador} (Carlos)'**
-  String demoDescripcion(String contrasena, String conductor, String controlador);
+  String demoDescripcion(
+    String contrasena,
+    String conductor,
+    String controlador,
+  );
 
   /// Enlace para volver al backend real.
   ///
   /// In es, this message translates to:
   /// **'Salir del modo demo'**
   String get demoSalir;
+
+  /// No description provided for @boletaFotosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Fotos de la boleta (Art. 14)'**
+  String get boletaFotosTitulo;
+
+  /// No description provided for @boletaFotosConteo.
+  ///
+  /// In es, this message translates to:
+  /// **'{tomadas} de {total} fotos'**
+  String boletaFotosConteo(int tomadas, int total);
+
+  /// No description provided for @boletaFaltanFotos.
+  ///
+  /// In es, this message translates to:
+  /// **'Faltan {faltan} fotos para completar la boleta'**
+  String boletaFaltanFotos(int faltan);
+
+  /// No description provided for @boletaCompleta.
+  ///
+  /// In es, this message translates to:
+  /// **'Boleta completa con las 3 fotos'**
+  String get boletaCompleta;
+
+  /// No description provided for @boletaNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Boleta {numero}'**
+  String boletaNumero(String numero);
+
+  /// No description provided for @boletaPlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Pagar o impugnar hasta el {fecha}'**
+  String boletaPlazo(String fecha);
+
+  /// No description provided for @boletaFotoIncumplimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto del incumplimiento'**
+  String get boletaFotoIncumplimiento;
+
+  /// No description provided for @boletaFotoVehiculo.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto del vehículo con la placa'**
+  String get boletaFotoVehiculo;
+
+  /// No description provided for @boletaFotoFijada.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto de la boleta colocada'**
+  String get boletaFotoFijada;
+
+  /// No description provided for @boletaSinRegistroTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Vehículo sin ocupación registrada'**
+  String get boletaSinRegistroTitulo;
+
+  /// No description provided for @boletaSinRegistroTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'El conductor no registró la ocupación del espacio. Puedes emitir la boleta por no registro (Art. 15).'**
+  String get boletaSinRegistroTexto;
+
+  /// No description provided for @boletaEmitirSinRegistro.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitir boleta por no registro'**
+  String get boletaEmitirSinRegistro;
+
+  /// No description provided for @boletaExonerado.
+  ///
+  /// In es, this message translates to:
+  /// **'Exonerado por discapacidad · {beneficiario}'**
+  String boletaExonerado(String beneficiario);
+
+  /// No description provided for @boletaExoneradoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Salvoconducto {codigo}. No se emite boleta (Art. 8).'**
+  String boletaExoneradoTexto(String codigo);
 }
 
 class _AppLocalizationsDelegate

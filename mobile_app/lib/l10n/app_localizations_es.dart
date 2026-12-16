@@ -439,10 +439,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get saldoDemoAyuda => 'Modo demo: la orden se acredita sola en unos segundos, como si el banco hubiera confirmado la transferencia.';
+  String get saldoDemoAyuda =>
+      'Modo demo: la orden se acredita sola en unos segundos, como si el banco hubiera confirmado la transferencia.';
 
   @override
-  String get saldoEsperandoBanco => 'Te avisaremos cuando el banco confirme la transferencia.';
+  String get saldoEsperandoBanco =>
+      'Te avisaremos cuando el banco confirme la transferencia.';
 
   @override
   String get saldoSimulandoBanco => 'Simulando la confirmación del banco…';
@@ -451,7 +453,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get saldoOtraRecarga => 'Hacer otra recarga';
 
   @override
-  String get verificacionObservacionEjemplo => 'Ej.: vehículo frente al local 12-34.';
+  String get verificacionObservacionEjemplo =>
+      'Ej.: vehículo frente al local 12-34.';
 
   @override
   String get verificacionSinParqueo => 'El vehículo no tiene un parqueo pagado';
@@ -463,10 +466,69 @@ class AppLocalizationsEs extends AppLocalizations {
   String get demoTitulo => 'Modo demostración';
 
   @override
-  String demoDescripcion(String contrasena, String conductor, String controlador) {
+  String demoDescripcion(
+    String contrasena,
+    String conductor,
+    String controlador,
+  ) {
     return 'Servidor, NFC, GPS y cámara simulados. Los datos se pierden al salir. Contraseña de todas las cuentas: $contrasena.\n• Conductor: $conductor (María)\n• Controlador: $controlador (Carlos)';
   }
 
   @override
   String get demoSalir => 'Salir del modo demo';
+
+  @override
+  String get boletaFotosTitulo => 'Fotos de la boleta (Art. 14)';
+
+  @override
+  String boletaFotosConteo(int tomadas, int total) {
+    return '$tomadas de $total fotos';
+  }
+
+  @override
+  String boletaFaltanFotos(int faltan) {
+    return 'Faltan $faltan fotos para completar la boleta';
+  }
+
+  @override
+  String get boletaCompleta => 'Boleta completa con las 3 fotos';
+
+  @override
+  String boletaNumero(String numero) {
+    return 'Boleta $numero';
+  }
+
+  @override
+  String boletaPlazo(String fecha) {
+    return 'Pagar o impugnar hasta el $fecha';
+  }
+
+  @override
+  String get boletaFotoIncumplimiento => 'Foto del incumplimiento';
+
+  @override
+  String get boletaFotoVehiculo => 'Foto del vehículo con la placa';
+
+  @override
+  String get boletaFotoFijada => 'Foto de la boleta colocada';
+
+  @override
+  String get boletaSinRegistroTitulo => 'Vehículo sin ocupación registrada';
+
+  @override
+  String get boletaSinRegistroTexto =>
+      'El conductor no registró la ocupación del espacio. Puedes emitir la boleta por no registro (Art. 15).';
+
+  @override
+  String get boletaEmitirSinRegistro => 'Emitir boleta por no registro';
+
+  @override
+  String boletaExonerado(String beneficiario) {
+    return 'Exonerado por discapacidad · $beneficiario';
+  }
+
+  @override
+  String boletaExoneradoTexto(String codigo) {
+    return 'Salvoconducto $codigo. No se emite boleta (Art. 8).';
+  }
 }

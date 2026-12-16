@@ -88,8 +88,8 @@ class _TarjetaInfraccion extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           IconoCuadrado(
-            icono: infraccion.evidenciaUrl != null
-                ? Icons.photo_camera_outlined
+            icono: infraccion.evidenciaCompleta
+                ? Icons.photo_library_outlined
                 : Icons.assignment_late_outlined,
           ),
           const SizedBox(width: 14),
@@ -98,14 +98,16 @@ class _TarjetaInfraccion extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${infraccion.placa} · ${formatoMoneda(infraccion.montoCentavos)}'
+                  '${infraccion.numeroVisible} · ${infraccion.placa} · '
+                  '${formatoMoneda(infraccion.montoCentavos)}'
                   '${medidas.isEmpty ? '' : ' + $medidas'}',
                   style: tema.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  '${infraccion.minutosExcedidos} min excedidos · '
+                  '${infraccion.motivo == MotivoInfraccion.sinRegistro ? 'Sin registro' : '${infraccion.minutosExcedidos} min excedidos'} · '
+                  'Fotos ${infraccion.tiposConFoto.length}/${TipoEvidencia.values.length} · '
                   '${formatoFechaCorta(infraccion.creadaEn, ahora: DateTime.now())}'
                   '${infraccion.observacion == null ? '' : '\n${infraccion.observacion}'}',
                   style: tema.textTheme.bodySmall?.copyWith(
@@ -116,7 +118,7 @@ class _TarjetaInfraccion extends StatelessWidget {
             ),
           ),
           Text(
-            infraccion.estado,
+            infraccion.estado.etiqueta,
             style: tema.textTheme.labelSmall?.copyWith(
               color: marca.textoSuave,
               fontWeight: FontWeight.w700,

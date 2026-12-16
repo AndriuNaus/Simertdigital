@@ -87,6 +87,8 @@ class ApiFalsa implements HttpClientAdapter {
     Object? datos = opciones.data;
     if (datos is FormData) {
       datos = <String, dynamic>{
+        for (final MapEntry<String, String> campo in datos.fields)
+          campo.key: campo.value,
         for (final MapEntry<String, MultipartFile> archivo in datos.files)
           archivo.key: archivo.value.filename,
       };

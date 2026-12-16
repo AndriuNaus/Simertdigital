@@ -162,10 +162,10 @@ void main() {
       );
     });
 
-    test('la evidencia viaja como multipart con el campo foto', () async {
+    test('la evidencia viaja como multipart con su tipo y la foto', () async {
       final ApiFalsa falsa = ApiFalsa(<String, Manejador>{
         'POST /fiscalizacion/infracciones/abc/evidencia': responder(
-          infraccionJson(evidencia: 'https://firmada/evidencia.jpg'),
+          infraccionJson(fotos: <String>['VEHICULO']),
         ),
       });
       final Infraccion infraccion = await SimertApi(falsa.crearDio())
@@ -173,11 +173,65 @@ void main() {
             infraccionId: 'abc',
             bytes: Uint8List.fromList(<int>[1, 2, 3]),
             nombreArchivo: 'foto.jpg',
+            tipo: TipoEvidencia.vehiculo,
           );
-      expect(infraccion.evidenciaUrl, isNotNull);
+      expect(infraccion.tiposConFoto, <TipoEvidencia>{TipoEvidencia.vehiculo});
+      expect(infraccion.evidenciaCompleta, isFalse);
       expect(falsa.peticiones.single.json, <String, dynamic>{
+        'tipo': 'VEHICULO',
         'foto': 'foto.jpg',
       });
+    });
+
+    test('la boleta por no registro viaja solo con la placa', () async {
+      final ApiFalsa falsa = ApiFalsa(<String, Manejador>{
+        'POST /fiscalizacion/infracciones': responder(
+          infraccionJson(motivo: 'SIN_REGISTRO', monto: 300),
+          estado: 201,
+        ),
+      });
+      final Infraccion infraccion = await SimertApi(falsa.crearDio())
+          .registrarInfraccion(
+            motivo: MotivoInfraccion.sinRegistro,
+            placa: 'PBX-1234',
+          );
+      expect(falsa.peticiones.single.json, <String, dynamic>{
+        'motivo': 'SIN_REGISTRO',
+        'placa': 'PBX-1234',
+      });
+      expect(infraccion.motivo, MotivoInfraccion.sinRegistro);
+      expect(infraccion.sesionId, isNull);
+      expect(infraccion.numeroVisible, 'B-000123');
+    });
+
+    test('el pago de una boleta lleva Idempotency-Key', () async {
+      final ApiFalsa falsa = ApiFalsa(<String, Manejador>{
+        'POST /infracciones/abc/pago': responder(
+          infraccionJson(id: 'abc', estado: 'PAGADA'),
+        ),
+      });
+      final Infraccion pagada = await SimertApi(falsa.crearDio())
+          .pagarInfraccion('abc', claveIdempotencia: 'clave-1');
+      expect(pagada.estado, EstadoInfraccion.pagada);
+      expect(pagada.pagable, isFalse);
+      expect(falsa.peticiones.single.cabeceras['Idempotency-Key'], 'clave-1');
+    });
+  });
+
+  group('Tarifas por fracciones (Res. 33-A-2025, Art. 12)', () {
+    test('Zona A: 15 min por fracción, 8 fracciones = \$1.00', () {
+      final Zona a = Zona.desdeJson(zonasJson.first);
+      expect(
+        <int>[for (int n = 1; n <= 8; n++) a.costoFracciones(n)],
+        <int>[13, 25, 38, 50, 63, 75, 88, 100],
+      );
+      expect(a.reservaMaximaCentavos, 100);
+    });
+
+    test('Zona B: 30 min por fracción, 6 fracciones = \$0.75', () {
+      final Zona b = Zona.desdeJson(zonasJson.last);
+      expect(b.costoFracciones(1), 13);
+      expect(b.reservaMaximaCentavos, 75);
     });
   });
 

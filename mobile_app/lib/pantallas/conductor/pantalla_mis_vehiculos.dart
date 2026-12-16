@@ -186,9 +186,39 @@ class _TarjetaVehiculo extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               'Motivo: ${nfc!.motivoRevocacion}',
-              style: tema.textTheme.bodySmall?.copyWith(color: marca.textoSuave),
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: marca.textoSuave,
+              ),
             ),
           ],
+          if (vehiculo.exoneracion case final ExoneracionVehiculo exo)
+            Padding(
+              key: Key('exoneracion-${vehiculo.id}'),
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    exo.esDiscapacidad
+                        ? Icons.accessible_rounded
+                        : Icons.electric_car_outlined,
+                    size: 20,
+                    color: exo.vigente ? marca.verdeTexto : marca.textoSuave,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      exo.vigente
+                          ? '${exo.etiqueta}: parqueo sin costo'
+                                '${exo.esDiscapacidad ? ' (máx. 2 h)' : ''}'
+                          : '${exo.etiqueta} vencido',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: marca.textoSuave,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (!activo || !principal) ...<Widget>[
             const SizedBox(height: 12),
             if (!activo)

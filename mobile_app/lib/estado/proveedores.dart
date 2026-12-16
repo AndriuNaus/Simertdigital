@@ -279,6 +279,23 @@ final FutureProvider<Pagina<Infraccion>> infraccionesProvider =
       return ref.read(apiProvider).listarInfracciones();
     });
 
+/// Boletas de los vehículos del conductor (Res. 33-A-2025, Art. 11):
+/// `GET /infracciones?placa=` por cada placa vinculada, de la más reciente a
+/// la más antigua.
+final FutureProvider<List<Infraccion>>
+multasProvider = FutureProvider<List<Infraccion>>((ref) async {
+  _usuarioId(ref);
+  final List<Vehiculo> vehiculos = await ref.watch(vehiculosProvider.future);
+  final SimertApi api = ref.read(apiProvider);
+  final List<Pagina<Infraccion>> paginas = await Future.wait(
+    <Future<Pagina<Infraccion>>>[
+      for (final Vehiculo v in vehiculos) api.infraccionesPorPlaca(v.placa),
+    ],
+  );
+  return <Infraccion>[for (final Pagina<Infraccion> p in paginas) ...p.items]
+    ..sort((a, b) => b.creadaEn.compareTo(a.creadaEn));
+});
+
 /// "Avisarme 10 min antes de vencer" (pantalla 6 del PDF). Vive en memoria
 /// mientras la app está abierta.
 class ControladorAvisoVencimiento extends Notifier<bool> {
@@ -313,7 +330,8 @@ abstract final class PestanaConductor {
   static const int inicio = 0;
   static const int parqueo = 1;
   static const int saldo = 2;
-  static const int vehiculos = 3;
+  static const int multas = 3;
+  static const int vehiculos = 4;
 }
 
 final NotifierProvider<ControladorPestana, int> pestanaConductorProvider =

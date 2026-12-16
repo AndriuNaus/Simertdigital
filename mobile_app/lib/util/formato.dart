@@ -49,6 +49,12 @@ String formatoFechaCorta(DateTime fecha, {required DateTime ahora}) {
   return '${local.day} ${_meses[local.month - 1]}, $hora';
 }
 
+/// `30 dic 2026` en hora de Loja (plazos de las boletas).
+String formatoFecha(DateTime fecha) {
+  final DateTime local = aHoraLoja(fecha);
+  return '${local.day} ${_meses[local.month - 1]} ${local.year}';
+}
+
 /// Duración legible: `1 h 05 min`, `42 min` o `—`.
 String formatoDuracion(Duration duracion) {
   if (duracion.inMinutes <= 0) {

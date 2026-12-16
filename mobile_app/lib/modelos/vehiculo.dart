@@ -40,6 +40,42 @@ class NfcVinculo {
   bool get activo => estado == EstadoNfc.activo;
 }
 
+/// Espejo de `components.schemas.ExoneracionVehiculo` (Reglamento SIMERT,
+/// Art. 8-9 y Disp. Gral. Quinta). Solo la asigna la administración.
+class ExoneracionVehiculo {
+  const ExoneracionVehiculo({
+    required this.tipo,
+    required this.vigente,
+    this.salvoconductoCodigo,
+    this.beneficiario,
+    this.vigenteHasta,
+  });
+
+  factory ExoneracionVehiculo.desdeJson(Json json) {
+    final String? hasta = json['vigente_hasta'] as String?;
+    return ExoneracionVehiculo(
+      tipo: json['tipo'] as String,
+      vigente: json['vigente'] as bool,
+      salvoconductoCodigo: json['salvoconducto_codigo'] as String?,
+      beneficiario: json['beneficiario'] as String?,
+      vigenteHasta: hasta == null ? null : DateTime.parse(hasta),
+    );
+  }
+
+  /// `DISCAPACIDAD` o `ELECTRICO`.
+  final String tipo;
+  final bool vigente;
+  final String? salvoconductoCodigo;
+  final String? beneficiario;
+  final DateTime? vigenteHasta;
+
+  bool get esDiscapacidad => tipo == 'DISCAPACIDAD';
+
+  /// "Salvoconducto por discapacidad" o "Vehículo eléctrico".
+  String get etiqueta =>
+      esDiscapacidad ? 'Salvoconducto por discapacidad' : 'Vehículo eléctrico';
+}
+
 /// Espejo de `components.schemas.Vehiculo`.
 class Vehiculo {
   const Vehiculo({
@@ -51,10 +87,12 @@ class Vehiculo {
     this.anio,
     this.color,
     this.nfc,
+    this.exoneracion,
   });
 
   factory Vehiculo.desdeJson(Json json) {
     final Json? nfc = leerObjetoOpcional(json['nfc']);
+    final Json? exoneracion = leerObjetoOpcional(json['exoneracion']);
     return Vehiculo(
       id: json['id'] as String,
       placa: json['placa'] as String,
@@ -63,6 +101,9 @@ class Vehiculo {
       anio: leerEnteroOpcional(json['anio']),
       color: json['color'] as String?,
       nfc: nfc == null ? null : NfcVinculo.desdeJson(nfc),
+      exoneracion: exoneracion == null
+          ? null
+          : ExoneracionVehiculo.desdeJson(exoneracion),
       creadoEn: leerFecha(json['creado_en']),
     );
   }
@@ -74,6 +115,7 @@ class Vehiculo {
   final int? anio;
   final String? color;
   final NfcVinculo? nfc;
+  final ExoneracionVehiculo? exoneracion;
   final DateTime creadoEn;
 
   /// Solo un vehículo con sticker activo puede iniciar parqueo (RF-02).

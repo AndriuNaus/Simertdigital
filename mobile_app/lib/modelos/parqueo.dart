@@ -40,6 +40,8 @@ class SesionParqueo {
     this.finEn,
     this.montoCobradoCentavos,
     this.reembolsoCentavos,
+    this.tarifaHoraCentavos,
+    this.exoneracion = 'NINGUNA',
   });
 
   factory SesionParqueo.desdeJson(Json json) {
@@ -63,6 +65,8 @@ class SesionParqueo {
       montoReservadoCentavos: leerEntero(json['monto_reservado_centavos']),
       montoCobradoCentavos: leerEnteroOpcional(json['monto_cobrado_centavos']),
       reembolsoCentavos: leerEnteroOpcional(json['reembolso_centavos']),
+      tarifaHoraCentavos: leerEnteroOpcional(json['tarifa_hora_centavos']),
+      exoneracion: json['exoneracion'] as String? ?? 'NINGUNA',
     );
   }
 
@@ -85,6 +89,14 @@ class SesionParqueo {
   final int montoReservadoCentavos;
   final int? montoCobradoCentavos;
   final int? reembolsoCentavos;
+
+  /// Base del cobro por fracciones (Reglamento SIMERT, Art. 12).
+  final int? tarifaHoraCentavos;
+
+  /// `NINGUNA`, `DISCAPACIDAD` o `ELECTRICO` (sesión sin costo).
+  final String exoneracion;
+
+  bool get exonerada => exoneracion != 'NINGUNA';
 
   bool get activa => estado == EstadoSesion.activa;
 }

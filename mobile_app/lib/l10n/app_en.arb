@@ -142,5 +142,19 @@
       }
     }
   },
-  "demoSalir": "Leave demo mode"
+  "demoSalir": "Leave demo mode",
+  "boletaFotosTitulo": "Ticket photos (Art. 14)",
+  "boletaFotosConteo": "{tomadas} of {total} photos",
+  "boletaFaltanFotos": "{faltan} photos missing to complete the ticket",
+  "boletaCompleta": "Ticket complete with all 3 photos",
+  "boletaNumero": "Ticket {numero}",
+  "boletaPlazo": "Pay or appeal by {fecha}",
+  "boletaFotoIncumplimiento": "Photo of the violation",
+  "boletaFotoVehiculo": "Photo of the vehicle and plate",
+  "boletaFotoFijada": "Photo of the posted ticket",
+  "boletaSinRegistroTitulo": "Vehicle with no registered parking",
+  "boletaSinRegistroTexto": "The driver did not register the parking. You can issue a no-registration ticket (Art. 15).",
+  "boletaEmitirSinRegistro": "Issue no-registration ticket",
+  "boletaExonerado": "Disability exemption · {beneficiario}",
+  "boletaExoneradoTexto": "Safe-conduct {codigo}. No ticket is issued (Art. 8)."
 }

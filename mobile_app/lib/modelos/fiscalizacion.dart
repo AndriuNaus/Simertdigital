@@ -81,12 +81,77 @@ class ConsultaFiscal {
   final DateTime consultadoEn;
 }
 
-/// Espejo de `components.schemas.Infraccion`.
+/// `InfraccionMotivo` (Reglamento SIMERT, Art. 6 y 14).
+enum MotivoInfraccion {
+  excesoTiempo('EXCESO_TIEMPO', 'Exceso de tiempo'),
+  sinRegistro('SIN_REGISTRO', 'No registró la ocupación');
+
+  const MotivoInfraccion(this.codigo, this.etiqueta);
+
+  final String codigo;
+  final String etiqueta;
+
+  static MotivoInfraccion desdeCodigo(String codigo) =>
+      MotivoInfraccion.values.firstWhere((m) => m.codigo == codigo);
+}
+
+/// `EvidenciaTipo`: las tres fotos obligatorias del Art. 14.
+enum TipoEvidencia {
+  incumplimiento('INCUMPLIMIENTO', 'Incumplimiento'),
+  vehiculo('VEHICULO', 'Vehículo con placa y zona'),
+  boletaFijada('BOLETA_FIJADA', 'Boleta en el parabrisas');
+
+  const TipoEvidencia(this.codigo, this.etiqueta);
+
+  final String codigo;
+  final String etiqueta;
+
+  static TipoEvidencia desdeCodigo(String codigo) =>
+      TipoEvidencia.values.firstWhere((t) => t.codigo == codigo);
+}
+
+/// `InfraccionEstado` (Art. 15-17).
+enum EstadoInfraccion {
+  registrada('REGISTRADA', 'Notificada'),
+  impugnada('IMPUGNADA', 'Impugnada'),
+  pagada('PAGADA', 'Pagada'),
+  remitidaComisaria('REMITIDA_COMISARIA', 'En la Comisaría'),
+  anulada('ANULADA', 'Anulada');
+
+  const EstadoInfraccion(this.codigo, this.etiqueta);
+
+  final String codigo;
+  final String etiqueta;
+
+  static EstadoInfraccion desdeCodigo(String codigo) =>
+      EstadoInfraccion.values.firstWhere((e) => e.codigo == codigo);
+}
+
+/// Espejo de `components.schemas.EvidenciaInfraccion`.
+class EvidenciaInfraccion {
+  const EvidenciaInfraccion({
+    required this.tipo,
+    required this.url,
+    required this.creadaEn,
+  });
+
+  factory EvidenciaInfraccion.desdeJson(Json json) => EvidenciaInfraccion(
+    tipo: TipoEvidencia.desdeCodigo(json['tipo'] as String),
+    url: json['url'] as String,
+    creadaEn: leerFecha(json['creada_en']),
+  );
+
+  final TipoEvidencia tipo;
+  final String url;
+  final DateTime creadaEn;
+}
+
+/// Espejo de `components.schemas.Infraccion` (boleta de notificación).
 class Infraccion {
   const Infraccion({
     required this.id,
-    required this.sesionId,
-    required this.vehiculoId,
+    required this.numeroBoleta,
+    required this.motivo,
     required this.placa,
     required this.controladorId,
     required this.minutosExcedidos,
@@ -94,44 +159,85 @@ class Infraccion {
     required this.cepo,
     required this.grua,
     required this.estado,
+    required this.vencePlazoEn,
+    required this.plazoVigente,
     required this.creadaEn,
+    this.sesionId,
+    this.vehiculoId,
     this.observacion,
     this.evidenciaUrl,
+    this.evidencias = const <EvidenciaInfraccion>[],
+    this.evidenciaCompleta = false,
+    this.pagadaEn,
+    this.motivoEstado,
   });
 
   factory Infraccion.desdeJson(Json json) {
     return Infraccion(
       id: json['id'] as String,
-      sesionId: json['sesion_id'] as String,
-      vehiculoId: json['vehiculo_id'] as String,
+      numeroBoleta: leerEntero(json['numero_boleta']),
+      motivo: MotivoInfraccion.desdeCodigo(
+        json['motivo'] as String? ?? 'EXCESO_TIEMPO',
+      ),
+      sesionId: json['sesion_id'] as String?,
+      vehiculoId: json['vehiculo_id'] as String?,
       placa: json['placa'] as String,
       controladorId: json['controlador_id'] as String,
       minutosExcedidos: leerEntero(json['minutos_excedidos']),
       montoCentavos: leerEntero(json['monto_centavos']),
       cepo: json['cepo'] as bool,
       grua: json['grua'] as bool,
-      estado: json['estado'] as String,
+      estado: EstadoInfraccion.desdeCodigo(json['estado'] as String),
       observacion: json['observacion'] as String?,
       evidenciaUrl: json['evidencia_url'] as String?,
+      evidencias: json['evidencias'] == null
+          ? const <EvidenciaInfraccion>[]
+          : leerLista(json['evidencias'], EvidenciaInfraccion.desdeJson),
+      evidenciaCompleta: json['evidencia_completa'] as bool? ?? false,
+      vencePlazoEn: leerFecha(json['vence_plazo_en']),
+      plazoVigente: json['plazo_vigente'] as bool? ?? false,
+      pagadaEn: leerFechaOpcional(json['pagada_en']),
+      motivoEstado: json['motivo_estado'] as String?,
       creadaEn: leerFecha(json['creada_en']),
     );
   }
 
   final String id;
-  final String sesionId;
-  final String vehiculoId;
+  final int numeroBoleta;
+  final MotivoInfraccion motivo;
+  final String? sesionId;
+  final String? vehiculoId;
   final String placa;
   final String controladorId;
   final int minutosExcedidos;
   final int montoCentavos;
   final bool cepo;
   final bool grua;
-
-  /// `REGISTRADA`, `PAGADA` o `ANULADA`.
-  final String estado;
+  final EstadoInfraccion estado;
   final String? observacion;
+
+  /// Obsoleta desde v1.3.0: foto `INCUMPLIMIENTO`.
   final String? evidenciaUrl;
+  final List<EvidenciaInfraccion> evidencias;
+  final bool evidenciaCompleta;
+  final DateTime vencePlazoEn;
+  final bool plazoVigente;
+  final DateTime? pagadaEn;
+  final String? motivoEstado;
   final DateTime creadaEn;
+
+  /// Tipos de foto que ya tiene la boleta.
+  Set<TipoEvidencia> get tiposConFoto => <TipoEvidencia>{
+    for (final EvidenciaInfraccion e in evidencias) e.tipo,
+  };
+
+  /// "B-000123".
+  String get numeroVisible => 'B-${numeroBoleta.toString().padLeft(6, '0')}';
+
+  /// El propietario puede pagarla desde la app (Art. 16 y 17 num. 4).
+  bool get pagable =>
+      (estado == EstadoInfraccion.registrada && plazoVigente) ||
+      estado == EstadoInfraccion.impugnada;
 }
 
 /// Espejo de `components.schemas.Verificacion`.

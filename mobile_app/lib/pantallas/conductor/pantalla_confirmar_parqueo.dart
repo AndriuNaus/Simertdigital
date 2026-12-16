@@ -27,9 +27,10 @@ const Set<String> codigosRechazoParqueo = <String>{
 /// Pantalla 5 del PDF — Confirmar parqueo (`POST /parqueos`).
 ///
 /// El PDF ofrece elegir 30 min / 1 h / 1 h 30 / 2 h. El contrato no tiene
-/// duración en `SesionCrear`: se reserva el máximo de la zona (A: 4 × 25 ¢ =
-/// $1.00 por 2 h; B: 3 × 25 ¢ = $0.75 por 3 h), al finalizar se cobra lo
-/// usado y se reembolsa el resto. La grilla del PDF se conserva como tabla
+/// duración en `SesionCrear`: se reserva el máximo de la zona (Res. 33-A-2025,
+/// Art. 12: A 8 fracciones de 15 min = $1.00 por 2 h; B 6 de 30 min = $0.75
+/// por 3 h), al finalizar se cobra lo usado y se reembolsa el resto. Con
+/// salvoconducto de discapacidad o vehículo eléctrico no se reserva nada. La grilla del PDF se conserva como tabla
 /// de tarifas, con el máximo marcado como reservado.
 class PantallaConfirmarParqueo extends ConsumerStatefulWidget {
   const PantallaConfirmarParqueo({
@@ -109,7 +110,11 @@ class _PantallaConfirmarParqueoState
     final List<Zona> zonas = ref.watch(zonasProvider).value ?? const <Zona>[];
     final Zona? zona = widget.zonaTramo?.zona;
     final int? saldo = billetera.value?.saldoCentavos;
-    final int? reserva = zona?.reservaMaximaCentavos;
+    final ExoneracionVehiculo? exoneracion =
+        widget.vehiculo.exoneracion?.vigente ?? false
+        ? widget.vehiculo.exoneracion
+        : null;
+    final int? reserva = exoneracion != null ? 0 : zona?.reservaMaximaCentavos;
     final bool alcanza = saldo == null || reserva == null || saldo >= reserva;
     // Indicativo: el vencimiento oficial lo fija el reloj del servidor.
     final DateTime? venceAprox = zona == null
@@ -127,7 +132,7 @@ class _PantallaConfirmarParqueoState
           onPressed: _enviando ? null : _confirmar,
           icon: _enviando ? const CargandoBoton() : const Icon(Icons.check),
           label: Text(
-            reserva == null
+            reserva == null || reserva == 0
                 ? 'Confirmar e iniciar'
                 : 'Confirmar y reservar ${formatoMoneda(reserva)}',
           ),
@@ -192,6 +197,22 @@ class _PantallaConfirmarParqueoState
             ],
           ),
         ),
+        if (exoneracion != null) ...<Widget>[
+          const SizedBox(height: 12),
+          AvisoSimert(
+            key: const Key('aviso-exoneracion'),
+            icono: exoneracion.esDiscapacidad
+                ? Icons.accessible_rounded
+                : Icons.electric_car_outlined,
+            child: Text(
+              exoneracion.esDiscapacidad
+                  ? '${exoneracion.etiqueta}: el parqueo no tiene costo y dura '
+                        'hasta 2 h (Res. 33-A-2025, Art. 8).'
+                  : '${exoneracion.etiqueta}: el parqueo no tiene costo '
+                        '(Disposición General Quinta).',
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         TituloSeccion(
           titulo: zona == null ? 'Tarifas' : 'Tarifa de la Zona ${zona.codigo}',
@@ -211,7 +232,7 @@ class _PantallaConfirmarParqueoState
         const SizedBox(height: 10),
         Text(
           'Se reserva el máximo continuo de la zona. Al finalizar pagas solo '
-          'los bloques usados y el resto vuelve a tu saldo. Tienes '
+          'las fracciones usadas y el resto vuelve a tu saldo. Tienes '
           '${zona?.graciaMinutos ?? 15} min de gracia después del vencimiento.',
           style: tema.textTheme.bodySmall?.copyWith(color: marca.textoSuave),
         ),
@@ -273,7 +294,7 @@ class _GrillaTarifa extends StatelessWidget {
       for (int i = 1; i <= bloques; i++)
         _CeldaTarifa(
           minutos: i * zona.bloqueMinutos,
-          centavos: i * zona.tarifaBloqueCentavos,
+          centavos: zona.costoFracciones(i),
           maximo: i == bloques,
         ),
     ];

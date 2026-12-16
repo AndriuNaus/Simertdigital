@@ -39,6 +39,7 @@ Map<String, dynamic> vehiculoJson({
   String id = idVehiculo,
   String placa = 'PBX-1234',
   bool conNfc = true,
+  Map<String, dynamic>? exoneracion,
 }) => <String, dynamic>{
   'id': id,
   'placa': placa,
@@ -47,7 +48,17 @@ Map<String, dynamic> vehiculoJson({
   'anio': 2021,
   'color': 'Blanco perla',
   'nfc': conNfc ? nfcJson() : null,
+  'exoneracion': exoneracion,
   'creado_en': '2026-11-21T14:00:00Z',
+};
+
+/// Salvoconducto por discapacidad vigente (Res. 33-A-2025, Art. 8).
+const Map<String, dynamic> exoneracionDiscapacidadJson = <String, dynamic>{
+  'tipo': 'DISCAPACIDAD',
+  'vigente': true,
+  'salvoconducto_codigo': 'DMTT-2026-0042',
+  'beneficiario': 'Jorge Ramírez',
+  'vigente_hasta': '2027-06-30',
 };
 
 Map<String, dynamic> billeteraJson({int saldo = 460}) => <String, dynamic>{
@@ -111,8 +122,8 @@ const List<Map<String, dynamic>> zonasJson = <Map<String, dynamic>>[
     'codigo': 'A',
     'nombre': 'Centro Histórico',
     'tarifa_hora_centavos': 50,
-    'tarifa_bloque_centavos': 25,
-    'bloque_minutos': 30,
+    'tarifa_bloque_centavos': 13,
+    'bloque_minutos': 15,
     'maximo_minutos': 120,
     'gracia_minutos': 15,
   },
@@ -121,8 +132,8 @@ const List<Map<String, dynamic>> zonasJson = <Map<String, dynamic>>[
     'codigo': 'B',
     'nombre': 'Perímetro',
     'tarifa_hora_centavos': 25,
-    'tarifa_bloque_centavos': 25,
-    'bloque_minutos': 60,
+    'tarifa_bloque_centavos': 13,
+    'bloque_minutos': 30,
     'maximo_minutos': 180,
     'gracia_minutos': 15,
   },
@@ -222,18 +233,46 @@ const Map<String, dynamic> verificacionesJson = <String, dynamic>{
   'siguiente_cursor': null,
 };
 
-Map<String, dynamic> infraccionJson({String? evidencia}) => <String, dynamic>{
-  'id': 'ee000000-0000-4000-8000-00000000000e',
-  'sesion_id': idSesion,
+const String idInfraccion = 'ee000000-0000-4000-8000-00000000000e';
+
+/// Boleta v1.3.0: [fotos] son los tipos de evidencia ya subidos.
+Map<String, dynamic> infraccionJson({
+  String id = idInfraccion,
+  String motivo = 'EXCESO_TIEMPO',
+  String estado = 'REGISTRADA',
+  int numero = 123,
+  int monto = 500,
+  bool plazoVigente = true,
+  List<String> fotos = const <String>[],
+}) => <String, dynamic>{
+  'id': id,
+  'numero_boleta': numero,
+  'motivo': motivo,
+  'sesion_id': motivo == 'EXCESO_TIEMPO' ? idSesion : null,
   'vehiculo_id': idVehiculo,
   'placa': 'PBX-1234',
   'controlador_id': '0a8f3c5e-1111-4c3f-9a1e-0f2d7c9b1a33',
-  'minutos_excedidos': 38,
-  'monto_centavos': 500,
-  'cepo': true,
+  'minutos_excedidos': motivo == 'EXCESO_TIEMPO' ? 38 : 0,
+  'monto_centavos': monto,
+  'cepo': motivo == 'EXCESO_TIEMPO',
   'grua': false,
-  'estado': 'REGISTRADA',
+  'estado': estado,
   'observacion': 'Vehículo frente al local 12-34.',
-  'evidencia_url': evidencia,
+  'evidencia_url': fotos.contains('INCUMPLIMIENTO')
+      ? 'https://firmada/INCUMPLIMIENTO.jpg'
+      : null,
+  'evidencias': <Map<String, dynamic>>[
+    for (final String tipo in fotos)
+      <String, dynamic>{
+        'tipo': tipo,
+        'url': 'https://firmada/$tipo.jpg',
+        'creada_en': '2026-12-03T21:11:00Z',
+      },
+  ],
+  'evidencia_completa': fotos.length == 3,
+  'vence_plazo_en': '2026-12-17T04:59:59Z',
+  'plazo_vigente': plazoVigente,
+  'pagada_en': estado == 'PAGADA' ? '2026-12-04T15:00:00Z' : null,
+  'motivo_estado': null,
   'creada_en': '2026-12-03T21:10:00Z',
 };

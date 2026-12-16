@@ -230,6 +230,87 @@ void main() {
     expect(find.textContaining(r'Reembolsado: $0.50'), findsOneWidget);
   });
 
+  testWidgets('Multas lista las boletas por placa y paga con el saldo', (
+    tester,
+  ) async {
+    final ApiFalsa api = await montarApp(
+      tester,
+      tamano: const Size(400, 1400),
+      rutas: <String, Manejador>{
+        ...rutasConductor(),
+        'GET /infracciones': responder(<String, dynamic>{
+          'items': <Map<String, dynamic>>[
+            infraccionJson(
+              fotos: <String>['INCUMPLIMIENTO', 'VEHICULO', 'BOLETA_FIJADA'],
+            ),
+            infraccionJson(
+              id: 'ee000000-0000-4000-8000-0000000000ff',
+              numero: 98,
+              motivo: 'SIN_REGISTRO',
+              estado: 'PAGADA',
+              monto: 300,
+            ),
+          ],
+          'siguiente_cursor': null,
+        }),
+        'POST /infracciones/$idInfraccion/pago': responder(
+          infraccionJson(estado: 'PAGADA'),
+        ),
+      },
+    );
+    await _irAPestana(tester, 'Multas');
+
+    expect(api.de('GET /infracciones').single.consulta, <String, String>{
+      'placa': 'PBX-1234',
+      'limite': '20',
+    });
+    expect(find.textContaining('B-000123 · PBX-1234'), findsOneWidget);
+    expect(find.textContaining('B-000098 · PBX-1234'), findsOneWidget);
+    expect(find.text('Fotos de evidencia: 3 de 3'), findsOneWidget);
+    // Solo la boleta REGISTRADA dentro de plazo se puede pagar.
+    expect(find.byKey(const Key('boton-pagar-$idInfraccion')), findsOneWidget);
+    expect(
+      find.byKey(const Key('boton-pagar-ee000000-0000-4000-8000-0000000000ff')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const Key('boton-pagar-$idInfraccion')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-pago-multa')));
+    await tester.pumpAndSettle();
+
+    expect(
+      api
+          .de('POST /infracciones/$idInfraccion/pago')
+          .single
+          .cabeceras['Idempotency-Key'],
+      isA<String>(),
+    );
+    expect(find.text('Boleta B-000123 pagada.'), findsOneWidget);
+    // El saldo y las boletas se vuelven a pedir.
+    expect(api.de('GET /infracciones'), hasLength(2));
+  });
+
+  testWidgets('Mis vehículos muestra el salvoconducto vigente', (tester) async {
+    await montarApp(
+      tester,
+      tamano: const Size(400, 1600),
+      rutas: <String, Manejador>{
+        ...rutasConductor(),
+        'GET /vehiculos': responder(<String, dynamic>{
+          'items': <Map<String, dynamic>>[
+            vehiculoJson(exoneracion: exoneracionDiscapacidadJson),
+          ],
+        }),
+      },
+    );
+    await _irAPestana(tester, 'Vehículos');
+    expect(
+      find.text('Salvoconducto por discapacidad: parqueo sin costo (máx. 2 h)'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('la orden de recarga muestra el código SIM generado por el '
       'servidor', (tester) async {
     final ApiFalsa api = await montarApp(

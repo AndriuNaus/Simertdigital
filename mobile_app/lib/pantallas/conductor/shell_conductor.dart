@@ -6,9 +6,10 @@ import '../../widgets/navegacion_adaptable.dart';
 import 'pantalla_inicio_conductor.dart';
 import 'pantalla_mi_parqueo.dart';
 import 'pantalla_mis_vehiculos.dart';
+import 'pantalla_multas.dart';
 import 'pantalla_saldo.dart';
 
-/// Navegación del conductor: Inicio, Parqueo, Saldo y Vehículos.
+/// Navegación del conductor: Inicio, Parqueo, Saldo, Multas y Vehículos.
 class ShellConductor extends ConsumerWidget {
   const ShellConductor({super.key});
 
@@ -35,6 +36,12 @@ class ShellConductor extends ConsumerWidget {
           icono: Icons.credit_card_outlined,
           iconoSeleccionado: Icons.credit_card,
           pagina: PantallaSaldo(),
+        ),
+        DestinoNavegacion(
+          etiqueta: 'Multas',
+          icono: Icons.receipt_long_outlined,
+          iconoSeleccionado: Icons.receipt_long,
+          pagina: PantallaMultas(),
         ),
         DestinoNavegacion(
           etiqueta: 'Vehículos',

@@ -500,5 +500,64 @@
   "demoSalir": "Salir del modo demo",
   "@demoSalir": {
     "description": "Enlace para volver al backend real."
+  },
+  "boletaFotosTitulo": "Fotos de la boleta (Art. 14)",
+  "boletaFotosConteo": "{tomadas} de {total} fotos",
+  "@boletaFotosConteo": {
+    "placeholders": {
+      "tomadas": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "boletaFaltanFotos": "Faltan {faltan} fotos para completar la boleta",
+  "@boletaFaltanFotos": {
+    "placeholders": {
+      "faltan": {
+        "type": "int"
+      }
+    }
+  },
+  "boletaCompleta": "Boleta completa con las 3 fotos",
+  "boletaNumero": "Boleta {numero}",
+  "@boletaNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "boletaPlazo": "Pagar o impugnar hasta el {fecha}",
+  "@boletaPlazo": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "boletaFotoIncumplimiento": "Foto del incumplimiento",
+  "boletaFotoVehiculo": "Foto del vehículo con la placa",
+  "boletaFotoFijada": "Foto de la boleta colocada",
+  "boletaSinRegistroTitulo": "Vehículo sin ocupación registrada",
+  "boletaSinRegistroTexto": "El conductor no registró la ocupación del espacio. Puedes emitir la boleta por no registro (Art. 15).",
+  "boletaEmitirSinRegistro": "Emitir boleta por no registro",
+  "boletaExonerado": "Exonerado por discapacidad · {beneficiario}",
+  "@boletaExonerado": {
+    "placeholders": {
+      "beneficiario": {
+        "type": "String"
+      }
+    }
+  },
+  "boletaExoneradoTexto": "Salvoconducto {codigo}. No se emite boleta (Art. 8).",
+  "@boletaExoneradoTexto": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
   }
 }

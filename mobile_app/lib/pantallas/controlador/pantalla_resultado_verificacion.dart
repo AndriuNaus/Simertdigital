@@ -1,23 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../datos/api/error_api.dart';
-import '../../estado/proveedores.dart';
 import '../../l10n/app_localizations.dart';
 import '../../modelos/estado_simert.dart';
 import '../../modelos/fiscalizacion.dart';
 import '../../modelos/parqueo.dart';
-import '../../servicios/selector_foto.dart';
+import '../../modelos/vehiculo.dart';
 import '../../tema/tema_app.dart';
 import '../../util/formato.dart';
 import '../../widgets/simert_ui.dart';
-import '../../widgets/vista_asincrona.dart';
+import 'formulario_boleta.dart';
 
 /// Pantallas 11 y 12 del PDF — Resultado de la verificación (`ConsultaFiscal`)
-/// y, si está VENCIDO, registro de la novedad
-/// (`POST /fiscalizacion/infracciones`) con foto opcional
-/// (`POST /fiscalizacion/infracciones/{id}/evidencia`).
+/// y, si está VENCIDO o SIN SESIÓN, emisión de la boleta con sus 3 fotos
+/// (Res. 33-A-2025, Art. 14 y 15; ver [FormularioBoleta]).
 ///
 /// Devuelve `true` al cerrar si el controlador pidió verificar el siguiente.
 class PantallaResultadoVerificacion extends StatelessWidget {
@@ -30,12 +26,13 @@ class PantallaResultadoVerificacion extends StatelessWidget {
     final SesionParqueo? sesion = consulta.sesion;
     final bool vencido =
         consulta.estadoFiscal == EstadoSimert.vencido && sesion != null;
+    final bool sinSesion = consulta.estadoFiscal == EstadoSimert.sinSesion;
     final AppLocalizations l = AppLocalizations.of(context);
 
     return Scaffold(
       body: LienzoSimert(
         cabecera: _Cabecera(consulta: consulta),
-        pie: vencido
+        pie: vencido || sinSesion
             ? null
             : <Widget>[
                 FilledButton.icon(
@@ -51,7 +48,14 @@ class PantallaResultadoVerificacion extends StatelessWidget {
           const SizedBox(height: 12),
           _SelloLectura(consulta: consulta),
           const SizedBox(height: 16),
-          if (vencido) _FormularioNovedad(consulta: consulta, sesion: sesion!),
+          if (vencido)
+            FormularioBoleta(
+              motivo: MotivoInfraccion.excesoTiempo,
+              placa: consulta.vehiculo.placa,
+              sesionId: sesion!.id,
+              sugerida: consulta.infraccionSugerida,
+            ),
+          if (sinSesion) _SeccionSinRegistro(consulta: consulta),
         ],
       ),
     );
@@ -73,18 +77,17 @@ class _Cabecera extends StatelessWidget {
     final SesionParqueo? sesion = consulta.sesion;
     final AppLocalizations l = AppLocalizations.of(context);
     final String detalle = switch (consulta.estadoFiscal) {
-      EstadoSimert.activo when sesion != null =>
-        l.verificacionQuedan(
-          sesion.minutosRestantes,
-          formatoHora(sesion.venceEn),
-        ),
-      EstadoSimert.enGracia when sesion != null =>
-        l.verificacionEnGracia(formatoHora(sesion.venceEn)),
-      EstadoSimert.vencido when sesion != null =>
-        l.verificacionVencido(
-          formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn)),
-          formatoHora(sesion.venceEn),
-        ),
+      EstadoSimert.activo when sesion != null => l.verificacionQuedan(
+        sesion.minutosRestantes,
+        formatoHora(sesion.venceEn),
+      ),
+      EstadoSimert.enGracia when sesion != null => l.verificacionEnGracia(
+        formatoHora(sesion.venceEn),
+      ),
+      EstadoSimert.vencido when sesion != null => l.verificacionVencido(
+        formatoDuracion(consulta.consultadoEn.difference(sesion.venceEn)),
+        formatoHora(sesion.venceEn),
+      ),
       _ => l.verificacionSinParqueo,
     };
     final IconData icono = switch (consulta.estadoFiscal) {
@@ -236,9 +239,8 @@ class _TarjetaVehiculo extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               sesion.tramoNombre,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.marca.textoSuave,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: context.marca.textoSuave),
             ),
           ],
         ],
@@ -286,176 +288,57 @@ class _SelloLectura extends StatelessWidget {
   }
 }
 
-/// Registro de la novedad para un vehículo VENCIDO. El monto lo calcula el
-/// servidor; aquí solo se muestra la sanción sugerida.
-class _FormularioNovedad extends ConsumerStatefulWidget {
-  const _FormularioNovedad({required this.consulta, required this.sesion});
+/// SIN SESIÓN (Art. 15): aviso y, a pedido, boleta por no registro. Con
+/// salvoconducto de discapacidad vigente no se sanciona (Art. 8): se muestra
+/// el salvoconducto en su lugar. El eléctrico no paga pero sí registra la
+/// ocupación, igual que en el backend.
+class _SeccionSinRegistro extends StatefulWidget {
+  const _SeccionSinRegistro({required this.consulta});
 
   final ConsultaFiscal consulta;
-  final SesionParqueo sesion;
 
   @override
-  ConsumerState<_FormularioNovedad> createState() => _FormularioNovedadState();
+  State<_SeccionSinRegistro> createState() => _SeccionSinRegistroState();
 }
 
-class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
-  final TextEditingController _observacion = TextEditingController();
-  FotoEvidencia? _foto;
-  Infraccion? _registrada;
-  bool _enviando = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _observacion.dispose();
-    super.dispose();
-  }
-
-  Future<void> _tomarFoto() async {
-    try {
-      final FotoEvidencia? foto = await ref
-          .read(selectorFotoProvider)
-          .tomarFoto();
-      if (foto != null && mounted) {
-        setState(() => _foto = foto);
-      }
-    } on Object {
-      if (mounted) {
-        mostrarMensaje(context, AppLocalizations.of(context).verificacionSinCamara);
-      }
-    }
-  }
-
-  Future<void> _registrar() async {
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _enviando = true;
-      _error = null;
-    });
-    try {
-      Infraccion infraccion =
-          _registrada ??
-          await ref
-              .read(apiProvider)
-              .registrarInfraccion(
-                sesionId: widget.sesion.id,
-                observacion: _observacion.text.trim(),
-              );
-      setState(() => _registrada = infraccion);
-      final FotoEvidencia? foto = _foto;
-      if (foto != null && infraccion.evidenciaUrl == null) {
-        infraccion = await ref
-            .read(apiProvider)
-            .adjuntarEvidencia(
-              infraccionId: infraccion.id,
-              bytes: foto.bytes,
-              nombreArchivo: foto.nombreArchivo,
-            );
-        setState(() => _registrada = infraccion);
-      }
-      ref.invalidate(infraccionesProvider);
-      if (mounted) {
-        mostrarMensaje(
-          context,
-          AppLocalizations.of(
-            context,
-          ).verificacionNovedadRegistradaMensaje(
-            formatoMoneda(infraccion.montoCentavos),
-          ),
-        );
-      }
-    } on ErrorApi catch (error) {
-      setState(() => _error = mensajeDeError(error));
-    } finally {
-      if (mounted) {
-        setState(() => _enviando = false);
-      }
-    }
-  }
+class _SeccionSinRegistroState extends State<_SeccionSinRegistro> {
+  bool _emitiendo = false;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData tema = Theme.of(context);
     final SimertMarca marca = context.marca;
-    final InfraccionSugerida? sugerida = widget.consulta.infraccionSugerida;
     final AppLocalizations l = AppLocalizations.of(context);
-    final Infraccion? registrada = _registrada;
-    final bool fotoPendiente =
-        registrada != null && _foto != null && registrada.evidenciaUrl == null;
+    final ExoneracionVehiculo? exoneracion =
+        widget.consulta.vehiculo.exoneracion;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        if (sugerida != null) ...<Widget>[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: marca.rosa,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.gavel_rounded, color: marca.sobreRosa),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l.verificacionSancionSugerida(
-                      formatoMoneda(sugerida.montoCentavos),
-                      <String>[
-                        if (sugerida.cepo) l.verificacionCepo,
-                        if (sugerida.grua) l.verificacionGrua,
-                      ].map((medida) => ' + $medida').join(),
-                      sugerida.minutosExcedidos,
-                    ),
-                    key: const Key('sancion-sugerida'),
-                    style: tema.textTheme.titleSmall?.copyWith(
-                      color: marca.sobreRosa,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (registrada == null) ...<Widget>[
-          EtiquetaCampo(l.verificacionObservacion),
-          TextField(
-            key: const Key('campo-observacion'),
-            controller: _observacion,
-            maxLength: 300,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: l.verificacionObservacionEjemplo,
-            ),
-          ),
-          const SizedBox(height: 4),
-        ] else
+    if (exoneracion != null &&
+        exoneracion.vigente &&
+        exoneracion.esDiscapacidad) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
           TarjetaSimert(
+            key: const Key('vehiculo-exonerado'),
             colorBorde: marca.verde,
             child: Row(
               children: <Widget>[
-                Icon(Icons.check_circle, color: marca.verdeTexto),
+                Icon(Icons.accessible_rounded, color: marca.verdeTexto),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        l.verificacionNovedadRegistrada(
-                          formatoMoneda(registrada.montoCentavos),
-                        ),
+                        l.boletaExonerado(exoneracion.beneficiario ?? '—'),
                         style: tema.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        registrada.evidenciaUrl != null
-                            ? l.verificacionConFoto
-                            : fotoPendiente
-                            ? l.verificacionFaltaFoto
-                            : l.verificacionSinFoto,
+                        l.boletaExoneradoTexto(
+                          exoneracion.salvoconductoCodigo ?? '—',
+                        ),
                         style: tema.textTheme.bodySmall?.copyWith(
                           color: marca.textoSuave,
                         ),
@@ -466,35 +349,7 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
               ],
             ),
           ),
-        if (registrada == null || fotoPendiente) ...<Widget>[
-          const SizedBox(height: 10),
-          _BotonFoto(
-            foto: _foto,
-            alTocar: _enviando ? null : _tomarFoto,
-          ),
-        ],
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
-          AvisoSimert(
-            icono: Icons.error_outline,
-            conBorde: true,
-            child: Text(_error!),
-          ),
-        ],
-        const SizedBox(height: 18),
-        if (registrada == null || fotoPendiente)
-          FilledButton(
-            key: const Key('boton-registrar-novedad'),
-            onPressed: _enviando ? null : _registrar,
-            child: _enviando
-                ? const CargandoBoton()
-                : Text(
-                    fotoPendiente
-                        ? l.verificacionSubirFoto
-                        : l.verificacionRegistrarNovedad,
-                  ),
-          )
-        else
+          const SizedBox(height: 18),
           FilledButton.icon(
             key: const Key('boton-verificar-siguiente'),
             style: EstilosBoton.negro(context),
@@ -502,67 +357,52 @@ class _FormularioNovedadState extends ConsumerState<_FormularioNovedad> {
             icon: const Icon(Icons.contactless_outlined),
             label: Text(l.verificacionSiguiente),
           ),
-        if (registrada == null)
-          Center(
-            child: TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l.verificacionOmitir),
-            ),
-          ),
-      ],
-    );
-  }
-}
+        ],
+      );
+    }
 
-/// Botón con borde punteado "Adjuntar foto de evidencia".
-class _BotonFoto extends StatelessWidget {
-  const _BotonFoto({required this.foto, required this.alTocar});
+    if (_emitiendo) {
+      return FormularioBoleta(
+        motivo: MotivoInfraccion.sinRegistro,
+        placa: widget.consulta.vehiculo.placa,
+      );
+    }
 
-  final FotoEvidencia? foto;
-  final VoidCallback? alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData tema = Theme.of(context);
-    final SimertMarca marca = context.marca;
-    final bool lista = foto != null;
-    final AppLocalizations l = AppLocalizations.of(context);
-    return Material(
-      color: lista ? marca.tarjeta : marca.tarjetaSuave,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: lista ? marca.verde : marca.textoSuave.withValues(alpha: 0.5),
-          width: 1.2,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: alTocar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AvisoSimert(
+          icono: Icons.report_gmailerrorred_outlined,
+          conBorde: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                lista ? Icons.check_circle_outline : Icons.photo_camera_outlined,
-                color: lista ? marca.verdeTexto : tema.colorScheme.onSurface,
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  lista
-                      ? l.verificacionFotoLista(foto!.nombreArchivo)
-                      : l.verificacionAdjuntarFoto,
-                  style: tema.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              Text(
+                l.boletaSinRegistroTitulo,
+                style: tema.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
+              Text(l.boletaSinRegistroTexto),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          key: const Key('boton-emitir-sin-registro'),
+          onPressed: () => setState(() => _emitiendo = true),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: Text(l.boletaEmitirSinRegistro),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('boton-verificar-siguiente'),
+          style: EstilosBoton.negro(context),
+          onPressed: () => Navigator.of(context).pop(true),
+          icon: const Icon(Icons.contactless_outlined),
+          label: Text(l.verificacionSiguiente),
+        ),
+      ],
     );
   }
 }
