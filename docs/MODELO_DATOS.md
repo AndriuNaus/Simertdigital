@@ -29,6 +29,7 @@ usuarios 1───N vehiculos 1───1 nfc_tags (activo)
     ├──N ordenes_recarga 1──1 comprobantes_bancarios
     ├──N recuperaciones_contrasena
     ├──N turnos_controlador N───1 zonas      (rol CONTROLADOR)
+    ├──N infracciones 1──N evidencias_infraccion (3 fotos, Art. 14)
     ├──N verificaciones N───1 vehiculos      (rol CONTROLADOR)
     └──N auditoria
 
@@ -61,9 +62,16 @@ claves_idempotencia (independiente, por endpoint)
 | `marca`, `modelo` | `VARCHAR(60)` | `NOT NULL` |
 | `anio` | `SMALLINT` | `CHECK (anio BETWEEN 1950 AND 2100)` |
 | `color` | `VARCHAR(30)` | nullable |
+| `exoneracion` | `exoneracion_tipo` | `NOT NULL DEFAULT 'NINGUNA'` — `NINGUNA` \| `DISCAPACIDAD` \| `ELECTRICO` (Reglamento SIMERT, Art. 8-9 y Disp. Gral. Quinta) |
+| `salvoconducto_codigo` | `VARCHAR(30)` | nullable; obligatorio con `DISCAPACIDAD` |
+| `beneficiario` | `VARCHAR(160)` | nullable; persona autorizada (Art. 9), obligatorio con `DISCAPACIDAD` |
+| `exoneracion_vigente_hasta` | `DATE` | nullable (sin fecha = indefinida) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 
 Índices: `idx_vehiculos_usuario (usuario_id)`.
+`ck_vehiculo_exoneracion`: con `NINGUNA` los tres campos van nulos; con
+`DISCAPACIDAD` el salvoconducto y el beneficiario son obligatorios. Solo `ADMIN`
+asigna o revoca la exoneración (`auditoria`).
 
 ### 3.3 `nfc_tags`
 
@@ -112,12 +120,13 @@ ALTER TABLE nfc_tags ADD CONSTRAINT ck_nfc_revocacion
 | `id` | `UUID` | PK |
 | `billetera_id` | `UUID` | FK → `billeteras(id)` |
 | `tipo` | `movimiento_tipo` | `CREDITO` \| `DEBITO` |
-| `concepto` | `movimiento_concepto` | `RECARGA` \| `PARQUEO` \| `REEMBOLSO` \| `AJUSTE` \| `REVERSO` |
+| `concepto` | `movimiento_concepto` | `RECARGA` \| `PARQUEO` \| `REEMBOLSO` \| `AJUSTE` \| `REVERSO` \| `MULTA` |
 | `monto_centavos` | `BIGINT` | `CHECK (monto_centavos > 0)` |
 | `saldo_resultante_centavos` | `BIGINT` | `CHECK (>= 0)` |
 | `referencia` | `VARCHAR(64)` | código `SIM-XXXX` o id de sesión |
 | `sesion_id` | `UUID` | FK → `sesiones_parqueo(id)`, nullable |
 | `orden_id` | `UUID` | FK → `ordenes_recarga(id)`, nullable |
+| `infraccion_id` | `UUID` | FK → `infracciones(id)`, nullable (pago voluntario, concepto `MULTA`) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 
 Índice: `idx_mov_billetera (billetera_id, creado_en DESC)`.
@@ -174,10 +183,13 @@ CREATE UNIQUE INDEX ux_orden_pendiente_por_usuario
 | `maximo_minutos` | `SMALLINT` | `CHECK (maximo_minutos % bloque_minutos = 0)` |
 | `gracia_minutos` | `SMALLINT` | `NOT NULL DEFAULT 15` |
 
-> **Decisión de cobro:** el bloque mínimo siempre cuesta 25 centavos, pero su
-> duración depende de la zona (A: 30 min, B: 60 min). Así se respeta
-> `$0.50/h` y `$0.25/h` sin fracciones de centavo.
-> Costo máximo por sesión: Zona A = 4 × 25 = 100 centavos; Zona B = 3 × 25 = 75.
+> **Decisión de cobro (ADR-0013, Reglamento SIMERT Art. 12):** la tarjeta de
+> $1,50 se divide en 12 fracciones de 12,5 ¢. `bloque_minutos` es la duración
+> de una fracción (A: 15 min, B: 30 min). El total de N fracciones es
+> `ceil(N × tarifa_hora_centavos × bloque_minutos / 60)`, redondeado una sola
+> vez: 13, 25, 38, 50 … ¢. `tarifa_bloque_centavos` queda como el precio de una
+> fracción suelta (13 ¢), solo informativo.
+> Costo máximo por sesión: Zona A = 8 fracciones = 100 ¢; Zona B = 6 = 75 ¢.
 
 ### 3.9 `tramos`
 
@@ -216,10 +228,12 @@ $$ LANGUAGE plpgsql;
 | `inicio_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` (reloj del servidor) |
 | `vence_en` | `TIMESTAMPTZ` | `NOT NULL`, `CHECK (vence_en > inicio_en)` |
 | `fin_en` | `TIMESTAMPTZ` | nullable, `CHECK (fin_en IS NULL OR fin_en >= inicio_en)` |
+| `tarifa_hora_centavos` | `SMALLINT` | `NOT NULL`, snapshot de la zona al iniciar (base del cobro por fracciones) |
 | `tarifa_bloque_centavos` | `SMALLINT` | snapshot de la zona al iniciar |
 | `bloque_minutos` | `SMALLINT` | snapshot |
 | `maximo_minutos` | `SMALLINT` | snapshot |
-| `monto_reservado_centavos` | `INTEGER` | `CHECK (> 0)` |
+| `monto_reservado_centavos` | `INTEGER` | `CHECK (>= 0)`; 0 solo si la sesión está exonerada (`ck_sesion_reserva`) |
+| `exoneracion` | `exoneracion_tipo` | `NOT NULL DEFAULT 'NINGUNA'`, snapshot al iniciar |
 | `monto_cobrado_centavos` | `INTEGER` | nullable, `CHECK (>= 0)` |
 | `reembolso_centavos` | `INTEGER` | nullable, `CHECK (>= 0)` |
 | `latitud`, `longitud` | `NUMERIC(9,6)` | punto declarado por la app |
@@ -236,26 +250,56 @@ CREATE INDEX idx_sesiones_vehiculo ON sesiones_parqueo (vehiculo_id, inicio_en D
 
 > El `vence_en` se calcula **solo** con `now()` del servidor:
 > `vence_en = inicio_en + (maximo_minutos || ' minutes')::interval`.
+> Con `DISCAPACIDAD` el `maximo_minutos` de la sesión se limita a 120
+> (Disp. Gral. Quinta) aunque la zona permita más.
 
 ### 3.11 `infracciones`
+
+Boleta de notificación del Reglamento SIMERT (Resolución 33-A-2025, Art. 14).
 
 | Columna | Tipo | Restricciones |
 | :--- | :--- | :--- |
 | `id` | `UUID` | PK |
-| `sesion_id` | `UUID` | FK → `sesiones_parqueo(id)` |
-| `vehiculo_id` | `UUID` | FK → `vehiculos(id)` |
+| `numero_boleta` | `BIGINT` | `GENERATED ALWAYS AS IDENTITY`, `UNIQUE` |
+| `motivo` | `infraccion_motivo` | `EXCESO_TIEMPO` \| `SIN_REGISTRO` (Art. 6), `NOT NULL DEFAULT 'EXCESO_TIEMPO'` |
+| `sesion_id` | `UUID` | FK → `sesiones_parqueo(id)`, nullable (obligatorio con `EXCESO_TIEMPO`) |
+| `vehiculo_id` | `UUID` | FK → `vehiculos(id)`, nullable (placa que no está en la app) |
+| `placa` | `VARCHAR(8)` | `NOT NULL`, `CHECK (placa = upper(placa))`; la sanción va al propietario (Art. 19) |
 | `controlador_id` | `UUID` | FK → `usuarios(id)` |
-| `minutos_excedidos` | `INTEGER` | `CHECK (minutos_excedidos >= 16)` |
+| `minutos_excedidos` | `INTEGER` | `>= 16` con `EXCESO_TIEMPO`, `0` con `SIN_REGISTRO` (`ck_infraccion_motivo`) |
 | `monto_centavos` | `INTEGER` | calculado por el servidor |
 | `cepo`, `grua` | `BOOLEAN` | `NOT NULL DEFAULT false` |
-| `estado` | `infraccion_estado` | `REGISTRADA` \| `PAGADA` \| `ANULADA` |
+| `estado` | `infraccion_estado` | `REGISTRADA` \| `IMPUGNADA` \| `PAGADA` \| `REMITIDA_COMISARIA` \| `ANULADA` |
 | `observacion` | `TEXT` | nullable |
-| `evidencia_ruta` | `TEXT` | nullable; ruta interna de la foto (la API expone una URL firmada) |
+| `evidencia_ruta` | `TEXT` | nullable; **obsoleta** desde v1.3.0 (copia de la foto `INCUMPLIMIENTO`) |
+| `vence_plazo_en` | `TIMESTAMPTZ` | `NOT NULL`; fin de los 10 días hábiles para impugnar o pagar (Art. 15-16) |
+| `pagada_en` | `TIMESTAMPTZ` | nullable; `ck_infraccion_pagada`: no nula solo si `estado = 'PAGADA'` |
+| `motivo_estado` | `TEXT` | nullable; motivo de la impugnación, remisión o anulación |
 | `creada_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
 
-Índices: `idx_infracciones_sesion (sesion_id)` y
-`idx_infracciones_controlador (controlador_id, creada_en DESC)` para
-`GET /fiscalizacion/infracciones`.
+Índices: `idx_infracciones_sesion (sesion_id)`,
+`idx_infracciones_controlador (controlador_id, creada_en DESC)`,
+`idx_infracciones_placa (placa, creada_en DESC)` (consulta por placa, Art. 11)
+y `ux_infracciones_numero_boleta`.
+
+Transiciones de estado (solo `ADMIN`, salvo el pago):
+`REGISTRADA → IMPUGNADA | PAGADA | REMITIDA_COMISARIA | ANULADA`,
+`IMPUGNADA → PAGADA | REMITIDA_COMISARIA | ANULADA`,
+`REMITIDA_COMISARIA → ANULADA`. Una `REGISTRADA` solo se remite cuando venció
+`vence_plazo_en` (Art. 17 num. 3).
+
+### 3.11 b `evidencias_infraccion`
+
+| Columna | Tipo | Restricciones |
+| :--- | :--- | :--- |
+| `id` | `UUID` | PK |
+| `infraccion_id` | `UUID` | FK → `infracciones(id)` |
+| `tipo` | `evidencia_tipo` | `INCUMPLIMIENTO` \| `VEHICULO` \| `BOLETA_FIJADA` (Art. 14 num. 1-3) |
+| `ruta` | `TEXT` | `NOT NULL`; ruta interna (la API expone URL firmada) |
+| `creada_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT now()` |
+
+`UNIQUE (infraccion_id, tipo)`: una foto por tipo. La boleta queda completa con
+las tres.
 
 ### 3.12 `claves_idempotencia`
 
@@ -397,7 +441,8 @@ FOR UPDATE;  -- dentro de la transacción de inicio
 ```sql
 -- minutos = ceil(extract(epoch from (fin_en - inicio_en)) / 60)
 -- bloques = GREATEST(1, LEAST(ceil(minutos / bloque_minutos), maximo_minutos / bloque_minutos))
--- cobrado = bloques * tarifa_bloque_centavos
+-- cobrado = LEAST(ceil(bloques * tarifa_hora_centavos * bloque_minutos / 60.0),
+--                  monto_reservado_centavos)   -- 0 si la sesión está exonerada
 -- reembolso = monto_reservado_centavos - cobrado
 ```
 
@@ -405,8 +450,11 @@ FOR UPDATE;  -- dentro de la transacción de inicio
 
 | Zona | Tarifa/h | Bloque | Máximo | Gracia | Costo máximo |
 | :--- | --: | :--- | --: | --: | --: |
-| A — Centro Histórico (incluye 18 de Noviembre) | 50 ¢ | 30 min / 25 ¢ | 120 min | 15 min | 100 ¢ |
-| B — Perímetro regulado | 25 ¢ | 60 min / 25 ¢ | 180 min | 15 min | 75 ¢ |
+| A — Centro Histórico (incluye 18 de Noviembre) | 50 ¢ | fracción de 15 min / 12,5 ¢ | 120 min | 15 min | 100 ¢ |
+| B — Perímetro regulado | 25 ¢ | fracción de 30 min / 12,5 ¢ | 180 min | 15 min | 75 ¢ |
+
+`0008_seeds.sql` todavía inserta los bloques de v1.2.0 (30 y 60 min); `0011`
+los actualiza a las fracciones del reglamento en bases nuevas y existentes.
 
 Tramos: los 11 tramos de la calle 18 de Noviembre entre Ramón Pinto y Juan José
 Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
@@ -426,6 +474,9 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `0008_seeds.sql` | Zonas y tramos de Loja |
 | `0009_cuentas_y_fiscalizacion.sql` | `recuperaciones_contrasena`, `turnos_controlador`, `verificaciones`, enums `metodo_consulta` (`NFC`, `CODIGO`, `PLACA`) y `estado_fiscal` (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta` |
 
+| `0010_enums_reglamento.sql` | TS-19: valores `IMPUGNADA` y `REMITIDA_COMISARIA` de `infraccion_estado`, `MULTA` de `movimiento_concepto`; enums `infraccion_motivo`, `evidencia_tipo`, `exoneracion_tipo` (archivo aparte porque un valor nuevo de enum no se usa en la misma transacción) |
+| `0011_reglamento_res33.sql` | TS-19: fracciones de zonas, exoneración en `vehiculos` y `sesiones_parqueo`, columnas nuevas de `infracciones`, tabla `evidencias_infraccion` (17 tablas) y `movimientos_billetera.infraccion_id` |
+
 > En TS-03 las columnas `nfc_tags.codigo_impreso` e `infracciones.evidencia_ruta`
 > se crearon directamente en `0004` y `0006`; `0009` solo agrega sus enums y
 > las 3 tablas. Todas las migraciones son idempotentes (`IF NOT EXISTS` y
@@ -440,7 +491,7 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `POST /billetera/recargas` | `ordenes_recarga` |
 | `POST /billetera/acreditaciones` | `comprobantes_bancarios`, `ordenes_recarga`, `billeteras`, `movimientos_billetera` |
 | `GET /fiscalizacion/consulta` | `nfc_tags`, `vehiculos`, `sesiones_parqueo`, `tramos` |
-| `POST /fiscalizacion/infracciones` | `infracciones`, `sesiones_parqueo` |
+| `POST /fiscalizacion/infracciones` | `infracciones`, `sesiones_parqueo`, `vehiculos`, `auditoria` |
 | `POST /vehiculos/{id}/nfc` | `nfc_tags`, `auditoria` |
 | `POST /auth/registro` | `usuarios`, `billeteras`, `auditoria` |
 | `POST /auth/recuperacion` | `usuarios`, `recuperaciones_contrasena` |
@@ -449,5 +500,9 @@ Peña, todos de Zona A, con `capacidad_cajones` tomada del dataset KDD
 | `GET /fiscalizacion/resumen` | `turnos_controlador`, `zonas`, `verificaciones` |
 | `GET /fiscalizacion/verificaciones` | `verificaciones`, `vehiculos`, `sesiones_parqueo`, `tramos` |
 | `GET /fiscalizacion/infracciones` | `infracciones`, `vehiculos` |
-| `POST /fiscalizacion/infracciones/{id}/evidencia` | `infracciones`, `auditoria` |
-| `GET /evidencias/{infraccion_id}` | `infracciones` |
+| `POST /fiscalizacion/infracciones/{id}/evidencia` | `evidencias_infraccion`, `infracciones`, `auditoria` |
+| `GET /evidencias/{infraccion_id}` | `evidencias_infraccion` |
+| `GET /infracciones?placa=` | `infracciones`, `vehiculos`, `evidencias_infraccion` |
+| `POST /infracciones/{id}/pago` | `infracciones`, `billeteras`, `movimientos_billetera`, `auditoria` |
+| `POST /admin/infracciones/{id}/estado` | `infracciones`, `auditoria` |
+| `PUT /admin/vehiculos/{id}/exoneracion` y `…/revocar` | `vehiculos`, `auditoria` |

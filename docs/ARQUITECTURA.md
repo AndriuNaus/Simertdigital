@@ -189,6 +189,8 @@ B: 60 min). Al iniciar se reserva el costo máximo (A: 100 ¢, B: 75 ¢) y al
 finalizar se cobran los bloques usados y se reembolsa el resto.
 **Consecuencias:** aritmética exacta, sin saldo negativo y sin deudas; una
 sesión muy corta cuesta un bloque completo (documentado en el SRS).
+**Estado:** reemplazada en la duración del bloque por ADR-0013 (se mantienen la
+reserva del máximo y el reembolso).
 
 ### ADR-0009 — Flutter con Material 3 y tema por extensión
 
@@ -226,6 +228,37 @@ de vehículos verificados, y la lista de últimas verificaciones.
 calculan con `GROUP BY estado_fiscal` desde el inicio del turno.
 **Consecuencias:** los datos sirven también al dashboard (TS-13); los turnos se
 cargan por semilla en el MVP, sin endpoint de administración.
+
+### ADR-0013 — Fracciones de la tarjeta SIMERT (Reglamento, Art. 12)
+
+**Contexto:** la Resolución 33-A-2025 fija la tarjeta física y digital en
+$1,50 dividida en 12 fracciones (12,5 ¢): 15 min en Zona A y 30 min en Zona B.
+Con bloques de 25 ¢ (ADR-0008) una estancia corta costaba el doble que con la
+tarjeta, contra el principio pro-consumidor (Art. 4 num. 7). El dinero sigue en
+centavos enteros (ADR-0004).
+**Decisión:** `bloque_minutos` pasa a ser la duración de una fracción (A 15,
+B 30). El total de N fracciones es `ceil(N × tarifa_hora × bloque / 60)`,
+redondeado una sola vez al final: 13, 25, 38, 50 … 100 ¢. La sesión guarda
+`tarifa_hora_centavos` como snapshot; las sesiones anteriores conservan su
+cobro (25 ¢ cada 30 min da lo mismo con la fórmula).
+**Consecuencias:** el máximo por sesión no cambia (A 100 ¢, B 75 ¢); las
+fracciones impares redondean medio centavo hacia arriba.
+
+### ADR-0014 — Boleta de notificación del Reglamento SIMERT
+
+**Contexto:** el reglamento exige notificar el exceso de tiempo y también el no
+registro (Art. 6), con tres fotos (Art. 14), un término de 10 días para impugnar
+o pagar (Art. 15-17) y consulta por placa en la app (Art. 11).
+**Decisión:** `infracciones` admite `motivo = SIN_REGISTRO` sin sesión y con
+placa aunque no esté en la app; agrega `numero_boleta`, `vence_plazo_en`
+(10 días hábiles de lunes a viernes, hora de Loja) y la tabla
+`evidencias_infraccion` (una foto por tipo). El pago voluntario usa la
+billetera (concepto `MULTA`, idempotente). La administración registra
+impugnación, remisión y anulación; la Comisaría y el título de crédito quedan
+fuera de la app. Exoneraciones (discapacidad y eléctricos) solo por `ADMIN`.
+**Consecuencias:** `evidencia_ruta`/`evidencia_url` quedan por compatibilidad;
+el monto `SIN_REGISTRO` es configurable y provisional hasta tener el Art. 27 de
+la Ordenanza 050-2022; los feriados no se descuentan del plazo.
 
 ## 7. Riesgos y mitigaciones
 

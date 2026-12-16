@@ -147,17 +147,18 @@ async def test_finalizar_cobra_lo_usado_y_reembolsa_el_resto(cliente):
     cuerpo = final.json()
     assert cuerpo["estado"] == "FINALIZADA"
     assert cuerpo["estado_fiscal"] == "SIN_SESION"
-    assert cuerpo["monto_cobrado_centavos"] == 50
-    assert cuerpo["reembolso_centavos"] == 50
+    # 40 min en Zona A = 3 fracciones de 15 min = 37,5 ¢ → 38 ¢ (Art. 12).
+    assert cuerpo["monto_cobrado_centavos"] == 38
+    assert cuerpo["reembolso_centavos"] == 62
     assert cuerpo["minutos_transcurridos"] == 40
-    assert await _saldo(cliente, token) == 450
+    assert await _saldo(cliente, token) == 462
 
     # Reintento con otra clave: mismo resultado, sin reembolsar dos veces.
     cliente.reloj.avanzar(minutes=30)
     otra = await cliente.post(ruta, headers=cabecera(token, nueva_clave()))
     assert otra.status_code == 200
-    assert otra.json()["monto_cobrado_centavos"] == 50
-    assert await _saldo(cliente, token) == 450
+    assert otra.json()["monto_cobrado_centavos"] == 38
+    assert await _saldo(cliente, token) == 462
 
     movimientos = await cliente.get(
         "/v1/billetera/movimientos", headers=cabecera(token)

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
-Concepto = Literal["RECARGA", "PARQUEO", "REEMBOLSO", "AJUSTE", "REVERSO"]
+Concepto = Literal["RECARGA", "PARQUEO", "REEMBOLSO", "AJUSTE", "REVERSO", "MULTA"]
 Banco = Literal["BANCO_DE_LOJA", "PICHINCHA", "GUAYAQUIL"]
 MotivoAcreditacion = Literal[
     "COMPROBANTE_DUPLICADO",

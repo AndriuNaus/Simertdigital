@@ -6,15 +6,15 @@ validadas por geocerca GPS, saldo virtual y conciliación de recargas por correo
 
 > **Estado:** la app Flutter de la práctica **GPE S6** vive en `mobile_app/`; el
 > esquema PostgreSQL + PostGIS (TS-03) en `database/` y la API REST del contrato
-> v1.2.0 (TS-06 y TS-10) en `backend/`.
+> v1.3.0 (TS-06, TS-10 y TS-19, Reglamento SIMERT Res. 33-A-2025) en `backend/`.
 
 ## Documentación del proyecto
 
 | Documento | Contenido |
 | :--- | :--- |
 | [`docs/SRS_GA-2.1.md`](docs/SRS_GA-2.1.md) | Requisitos RF-01..06 y RNF-01..05 con criterios de aceptación, estados y trazabilidad. |
-| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1.2.0, 27 rutas (fuente única de verdad de campos y errores). |
-| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS de 16 tablas, constraints, índices y datos semilla. |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Contrato de API REST v1.3.0, 32 rutas (fuente única de verdad de campos y errores). |
+| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Esquema PostgreSQL/PostGIS de 17 tablas, constraints, índices y datos semilla. |
 | [`docs/CONVENCIONES.md`](docs/CONVENCIONES.md) | Nombres, dinero en centavos, fechas UTC, errores, git y DoD. |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | C4, flujos críticos, despliegue y ADR. |
 | [`docs/TABLERO_SCRUM.md`](docs/TABLERO_SCRUM.md) | Backlog TS-01..TS-18 con dependencias y ruta crítica. |
@@ -34,7 +34,7 @@ docker compose up --build     # db (PostGIS) + migraciones + backend + worker
 | :--- | :--- | :--- |
 | `db` | PostgreSQL 16 + PostGIS 3.4, datos en el volumen `datos_db` | `psql "postgresql://simert:<clave>@localhost:5432/simert"` |
 | `migraciones` | Aplica `database/migrations/0001`–`0009` (idempotentes) y termina | `docker compose logs migraciones` |
-| `backend` | API FastAPI en `http://localhost:8000/v1` (las 27 rutas del contrato) | `curl http://localhost:8000/v1/health` → `{"estado":"ok",…,"base_datos":"ok"}` |
+| `backend` | API FastAPI en `http://localhost:8000/v1` (las 32 rutas del contrato) | `curl http://localhost:8000/v1/health` → `{"estado":"ok",…,"base_datos":"ok"}` |
 | `worker` | Esqueleto de `worker_pagos`: comprueba la API cada `INTERVALO_SEGUNDOS` | `docker compose logs -f worker` |
 
 Documentación interactiva: `http://localhost:8000/v1/docs`.

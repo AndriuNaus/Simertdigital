@@ -3,11 +3,11 @@
 | Campo | Valor |
 | :--- | :--- |
 | Proyecto | SIMERT Digital con NFC — Municipio de Loja |
-| Versión | 1.1.0 (ampliada con criterios de aceptación) |
-| Fecha | 03/12/2026 |
+| Versión | 1.3.0 (Reglamento SIMERT, Resolución 33-A-2025) |
+| Fecha | 16/12/2026 |
 | Autores | Anderson Bustos, Carlo Carrión, Hector Campoverde |
-| Norma de referencia | Ordenanza Municipal 050-2022 del cantón Loja |
-| Contrato asociado | `docs/openapi.yaml` (v1.0.0) |
+| Norma de referencia | Ordenanza Municipal 050-2022 del cantón Loja y Reglamento SIMERT (Resolución 33-A-2025, 17/10/2025) |
+| Contrato asociado | `docs/openapi.yaml` (v1.3.0) |
 | Modelo de datos | `docs/MODELO_DATOS.md` |
 
 ## 1. Propósito y alcance
@@ -19,11 +19,14 @@ por correo bancario.
 
 **En alcance:** registro de vehículo y vinculación única del NFC; inicio/fin de
 sesión por geocerca; billetera y órdenes de recarga; conciliación por correo;
-fiscalización por NFC o placa; catálogo de zonas y tramos.
+fiscalización por NFC o placa; catálogo de zonas y tramos; reglas del
+Reglamento SIMERT (Resolución 33-A-2025): boleta por exceso o por no registro,
+tres fotos, plazos, pago voluntario, consulta por placa y exoneraciones.
 
 **Fuera de alcance (este incremento):** iOS, convenio bancario directo, pagos
 con tarjeta, app web para el conductor, notificaciones push, facturación
-electrónica y gestión de recursos de apelación.
+electrónica, el trámite de la impugnación ante la Comisaría (la app solo
+registra su estado) y la emisión del título de crédito (Art. 20).
 
 ## 2. Actores
 
@@ -31,7 +34,7 @@ electrónica y gestión de recursos de apelación.
 | :--- | :--- | :--- |
 | Conductor | Persona con vehículo registrado y saldo virtual | `CONDUCTOR` |
 | Controlador municipal | Agente que fiscaliza en calle | `CONTROLADOR` |
-| Administrador SIMERT | Revoca vínculos NFC y audita | `ADMIN` |
+| Administrador SIMERT | Revoca vínculos NFC, asigna exoneraciones, registra impugnaciones y remisiones, y audita | `ADMIN` |
 | Worker de pagos | Proceso automático que lee el correo de recaudación | `SERVICIO` |
 
 ## 3. Definiciones
@@ -40,8 +43,12 @@ electrónica y gestión de recursos de apelación.
 - **Vinculación:** relación 1:1 entre vehículo y sticker, revocable solo por
   administración.
 - **Geocerca:** polígono del tramo regulado, con margen urbano de 15 m.
-- **Bloque:** unidad mínima de cobro; cuesta 25 centavos y dura 30 min en Zona A
-  o 60 min en Zona B.
+- **Fracción (bloque):** unidad mínima de cobro de la tarjeta SIMERT ($1,50 /
+  12 = 12,5 ¢); dura 15 min en Zona A y 30 min en Zona B (Reglamento, Art. 12).
+- **Boleta de notificación:** infracción con número, motivo, tres fotos y plazo
+  de 10 días hábiles (Reglamento, Art. 14-17).
+- **Exoneración:** salvoconducto de discapacidad o vehículo eléctrico; parquea
+  sin costo (Reglamento, Art. 8-9 y Disp. Gral. Quinta).
 - **Estado fiscal:** `ACTIVO`, `EN_GRACIA`, `VENCIDO` o `SIN_SESION`.
 
 ## 4. Requisitos funcionales
@@ -138,7 +145,17 @@ Escenario: doble inicio concurrente
 Escenario: finalización con reembolso
   Dada una sesión de 18 minutos en Zona A (reserva 100 ¢)
   Cuando el conductor finaliza
-  Entonces se cobran 25 ¢ (un bloque) y se reembolsan 75 ¢
+  Entonces se cobran 25 ¢ (dos fracciones de 15 min) y se reembolsan 75 ¢
+
+Escenario: estancia corta (Reglamento, Art. 12)
+  Dada una sesión de 10 minutos en Zona A
+  Cuando el conductor finaliza
+  Entonces se cobran 13 ¢ (una fracción, 12,5 ¢ redondeado) y se reembolsan 87 ¢
+
+Escenario: vehículo exonerado
+  Dado un vehículo con salvoconducto de discapacidad vigente y saldo 0
+  Cuando inicia en Zona B
+  Entonces responde 201 con monto_reservado_centavos = 0 y maximo_minutos = 120
 ```
 
 ### RF-03 (Obligatorio) — Recarga por transferencia y conciliación por correo
@@ -195,9 +212,12 @@ Escenario: remitente falso
 2. El servidor resuelve vehículo → sesión vigente, calcula `estado_fiscal` y
    guarda la consulta en `verificaciones`.
 3. Devuelve minutos restantes o excedidos y la infracción sugerida.
-4. Si procede, registra la infracción; el monto lo calcula el servidor.
-   Opcionalmente adjunta una foto de evidencia (JPEG/PNG, máx. 5 MB).
-5. La pantalla de inicio del controlador muestra su turno, sector y los
+4. Si procede, emite la boleta: por exceso de tiempo (sesión `VENCIDO`) o por
+   no registrar la ocupación (`SIN_REGISTRO`, por placa, aunque el vehículo no
+   use la app). El monto lo calcula el servidor.
+5. Toma las tres fotos obligatorias: incumplimiento, vehículo con placa y zona,
+   y boleta fijada en el parabrisas (JPEG/PNG, máx. 5 MB cada una).
+6. La pantalla de inicio del controlador muestra su turno, sector y los
    contadores por estado desde `GET /fiscalizacion/resumen`.
 
 **Criterios de aceptación**
@@ -222,6 +242,57 @@ Escenario: sin sesión
   Dado un vehículo sin sesión vigente
   Cuando se consulta
   Entonces estado_fiscal = SIN_SESION
+
+Escenario: boleta por no registrar la ocupación
+  Dada la placa LBC-0999 que no está en la app
+  Cuando el controlador emite una boleta SIN_REGISTRO
+  Entonces responde 201 con numero_boleta, vehiculo_id nulo y vence_plazo_en
+  Y una segunda boleta SIN_REGISTRO de esa placa el mismo día responde 409
+
+Escenario: salvoconducto
+  Dado un vehículo con salvoconducto de discapacidad vigente
+  Cuando el controlador emite una boleta SIN_REGISTRO
+  Entonces responde 422 VEHICULO_EXONERADO
+```
+
+### RF-07 (Obligatorio) — Reglamento SIMERT: notificaciones, plazos y exoneraciones
+
+**Fuente:** Resolución 33-A-2025 del Municipio de Loja (Art. 8, 9, 11, 14-17,
+19 y Disp. Gral. Quinta). **Actores:** Conductor, Administrador.
+**Endpoints:** `GET /infracciones?placa=`, `POST /infracciones/{id}/pago`,
+`POST /admin/infracciones/{id}/estado`, `PUT /admin/vehiculos/{id}/exoneracion`,
+`POST /admin/vehiculos/{id}/exoneracion/revocar`.
+
+**Flujo principal**
+1. Cualquier usuario consulta las notificaciones de una placa (Art. 11). El
+   propietario ve fotos y observación; un tercero, solo los datos de la boleta.
+2. El propietario paga con su saldo dentro de los 10 días hábiles (Art. 16).
+   Una boleta impugnada se puede pagar hasta que la Comisaría resuelva
+   (Art. 17 num. 4).
+3. La administración registra la impugnación (Art. 15), la remisión a la
+   Comisaría cuando venció el plazo (Art. 17 num. 3) o la anulación (Art. 14).
+4. La administración asigna o revoca exoneraciones (Art. 8-9); el conductor
+   no puede autodeclararse.
+5. Cada boleta se avisa por correo a la Administración y a la Comisaría
+   (Art. 17), si `CORREOS_AVISO_INFRACCION` está configurado.
+
+**Criterios de aceptación**
+
+```gherkin
+Escenario: pago voluntario
+  Dada una boleta REGISTRADA de 300 ¢ y saldo 500 ¢
+  Cuando el propietario paga
+  Entonces la boleta queda PAGADA, el saldo baja a 200 ¢ y hay un movimiento MULTA
+
+Escenario: fuera de plazo
+  Dada una boleta REGISTRADA con vence_plazo_en en el pasado
+  Cuando el propietario paga
+  Entonces responde 422 PLAZO_VENCIDO
+
+Escenario: remisión antes de tiempo
+  Dada una boleta REGISTRADA dentro del plazo
+  Cuando la administración la remite a la Comisaría
+  Entonces responde 409 TRANSICION_INVALIDA
 ```
 
 ### RF-05 (Obligatorio) — Integridad transaccional e idempotencia
@@ -263,12 +334,12 @@ actual; el cálculo no bloquea el flujo de parqueo.
 
 ## 5. Reglas de negocio
 
-### 5.1 Tarifas (Ordenanza 050-2022)
+### 5.1 Tarifas (Ordenanza 050-2022 y Reglamento SIMERT, Art. 12)
 
 | Zona | Tarifa | Bloque de cobro | Máximo continuo | Gracia |
 | :--- | --: | :--- | --: | --: |
-| A — Centro Histórico (incluye 18 de Noviembre) | $0.50/h | 30 min = $0.25 | 120 min | 15 min |
-| B — Perímetro regulado | $0.25/h | 60 min = $0.25 | 180 min | 15 min |
+| A — Centro Histórico (incluye 18 de Noviembre) | $0.50/h | fracción de 15 min = 12,5 ¢ | 120 min | 15 min |
+| B — Perímetro regulado | $0.25/h | fracción de 30 min = 12,5 ¢ | 180 min | 15 min |
 
 Cobro: prepago del costo máximo al iniciar y reembolso de bloques no usados al
 finalizar. Fracción de bloque se cobra completa. Sin reembolso si la sesión
@@ -299,7 +370,7 @@ vence por tiempo sin finalizarse.
 | RNF-01 | Rapidez | Geocerca y lectura NFC < 3 s en el 95 % de intentos (4G) | Prueba `k6` con 50 usuarios; `p95 < 3000 ms` |
 | RNF-02 | Seguridad e integridad | 0 % doble acreditación; solo remitentes oficiales | `pytest` de concurrencia + casos de correo falso |
 | RNF-03 | Portabilidad | Flutter/Android 10+; sin iOS en este incremento | `flutter build apk` + matriz de dispositivos |
-| RNF-04 | Cumplimiento normativo | Tarifas, máximos y gracia exactos de la Ordenanza 050-2022 | Pruebas de tarifa por zona y tabla de sanciones |
+| RNF-04 | Cumplimiento normativo | Tarifas, fracciones, máximos y gracia exactos de la Ordenanza 050-2022 y del Reglamento SIMERT | Pruebas de tarifa por zona y tabla de sanciones |
 | RNF-05 | Usabilidad y accesibilidad | Contraste WCAG AA (≥ 4.5:1) y texto al 200 % sin recortes | `test/tema_contraste_test.dart` + pruebas de overflow |
 
 ## 7. Matriz de trazabilidad
@@ -311,6 +382,7 @@ vence por tiempo sin finalizarse.
 | RF-03 | `POST /billetera/recargas`, `POST /billetera/acreditaciones` | `ordenes_recarga`, `comprobantes_bancarios` | `test_conciliacion` |
 | RF-04 | `/fiscalizacion/consulta`, `/fiscalizacion/infracciones` (+ `/evidencia`), `/fiscalizacion/resumen`, `/fiscalizacion/verificaciones` | `sesiones_parqueo`, `infracciones`, `verificaciones`, `turnos_controlador` | `test_fiscalizacion`, `test_resumen_turno` |
 | Cuentas | `POST /auth/login`, `/auth/refresh`, `/auth/recuperacion`, `/auth/recuperacion/confirmar` | `usuarios`, `recuperaciones_contrasena` | `test_recuperacion_un_solo_uso` |
+| RF-07 | `/infracciones`, `/infracciones/{id}/pago`, `/admin/infracciones/{id}/estado`, `/admin/vehiculos/{id}/exoneracion` | `infracciones`, `evidencias_infraccion`, `vehiculos`, `movimientos_billetera` | `test_reglamento` |
 | RF-05 | Todos los `POST` críticos | `claves_idempotencia`, `sesiones_parqueo` | `test_idempotencia`, `test_concurrencia` |
 | RF-06 | `GET /zonas/{codigo}/tramos` | `tramos` | `test_ocupacion` |
 | RNF-04 | Catálogo | `zonas` | `test_tarifas_ordenanza` |
@@ -325,6 +397,12 @@ vence por tiempo sin finalizarse.
   Si la app reporta `precision_m` mayor a 15 m, el inicio se rechaza con
   `GPS_IMPRECISO` sin cobrar (umbral a revisar en TS-15).
 - La app no opera sin conexión: la geocerca y el saldo se validan en servidor.
+- **Pendiente de la Ordenanza 050-2022:** el monto por no registrar la
+  ocupación (Art. 27) se configura con `MULTA_SIN_REGISTRO_CENTAVOS` y vale
+  300 ¢ de forma provisional; la gracia de 15 min y la tabla de sanciones
+  tampoco están en el reglamento y deben confirmarse con la ordenanza.
+- El plazo de 10 días hábiles cuenta lunes a viernes; los feriados no se
+  descuentan hasta tener un calendario oficial.
 
 ## 9. Historial de cambios
 
@@ -333,3 +411,4 @@ vence por tiempo sin finalizarse.
 | 1.0.0 | 25/11/2026 | Versión inicial con RF-01..06 y RNF-01..04. |
 | 1.1.0 | 03/12/2026 | Criterios de aceptación, flujos alternativos, estados fiscales, modelo de cobro por bloques, matriz de trazabilidad y RNF-05. |
 | 1.2.0 | 03/12/2026 | Registro y recuperación de cuenta, código impreso del sticker, verificaciones y turnos del controlador, foto de evidencia y `GPS_IMPRECISO` (contrato v1.1.0, 16 tablas). |
+| 1.3.0 | 16/12/2026 | Reglamento SIMERT (Resolución 33-A-2025): cobro por fracciones, boleta por no registro con tres fotos y número, plazos y pago voluntario, consulta por placa, exoneraciones y RF-07 (contrato v1.3.0, 17 tablas). |

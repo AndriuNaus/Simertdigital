@@ -19,7 +19,7 @@ from app.core.seguridad import sha256_hex
 from app.domain import fiscal
 from app.repositories.idempotencia import RepositorioIdempotencia
 from app.schemas.parqueo import SesionParqueo
-from app.schemas.vehiculos import NfcVinculo, Vehiculo
+from app.schemas.vehiculos import ExoneracionVehiculo, NfcVinculo, Vehiculo
 
 RETENCION_IDEMPOTENCIA = timedelta(hours=24)
 
@@ -119,6 +119,19 @@ def a_vehiculo(fila) -> Vehiculo:
             revocado_en=fila["nfc_revocado_en"],
             motivo_revocacion=fila["nfc_motivo_revocacion"],
         )
+    exoneracion = None
+    if fila["exoneracion"] and fila["exoneracion"] != "NINGUNA":
+        hoy = reloj.ahora().astimezone(fiscal.ZONA_LOCAL).date()
+        exoneracion = ExoneracionVehiculo(
+            tipo=fila["exoneracion"],
+            salvoconducto_codigo=fila["salvoconducto_codigo"],
+            beneficiario=fila["beneficiario"],
+            vigente_hasta=fila["exoneracion_vigente_hasta"],
+            vigente=fiscal.exoneracion_vigente(
+                fila["exoneracion"], fila["exoneracion_vigente_hasta"], hoy
+            )
+            != "NINGUNA",
+        )
     return Vehiculo(
         id=fila["id"],
         placa=fila["placa"],
@@ -127,6 +140,7 @@ def a_vehiculo(fila) -> Vehiculo:
         anio=fila["anio"],
         color=fila["color"],
         nfc=nfc,
+        exoneracion=exoneracion,
         creado_en=fila["creado_en"],
     )
 
@@ -155,10 +169,12 @@ def a_sesion(fila, ahora: datetime) -> SesionParqueo:
         fin_en=fila["fin_en"],
         minutos_transcurridos=transcurridos,
         minutos_restantes=restantes,
+        tarifa_hora_centavos=fila["tarifa_hora_centavos"],
         tarifa_bloque_centavos=fila["tarifa_bloque_centavos"],
         bloque_minutos=fila["bloque_minutos"],
         maximo_minutos=fila["maximo_minutos"],
         monto_reservado_centavos=fila["monto_reservado_centavos"],
         monto_cobrado_centavos=fila["monto_cobrado_centavos"],
         reembolso_centavos=fila["reembolso_centavos"],
+        exoneracion=fila["exoneracion"],
     )

@@ -8,7 +8,8 @@ from app.repositories.base import RepositorioBase
 SELECT_SESION = """
 SELECT s.id, s.vehiculo_id, v.placa, v.usuario_id, s.tramo_id,
        t.nombre AS tramo_nombre, z.codigo AS zona_codigo, s.estado::text AS estado,
-       s.inicio_en, s.vence_en, s.fin_en, s.tarifa_bloque_centavos,
+       s.inicio_en, s.vence_en, s.fin_en, s.tarifa_hora_centavos,
+       s.tarifa_bloque_centavos, s.exoneracion::text AS exoneracion,
        s.bloque_minutos, s.maximo_minutos, s.monto_reservado_centavos,
        s.monto_cobrado_centavos, s.reembolso_centavos
 FROM sesiones_parqueo s
@@ -27,7 +28,8 @@ class RepositorioParqueo(RepositorioBase):
               SELECT ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography AS g
             )
             SELECT t.id, t.nombre, z.codigo AS zona_codigo,
-                   z.tarifa_bloque_centavos, z.bloque_minutos, z.maximo_minutos,
+                   z.tarifa_hora_centavos, z.tarifa_bloque_centavos,
+                   z.bloque_minutos, z.maximo_minutos,
                    ST_Distance(t.geom::geography, punto.g) AS distancia_m
             FROM tramos t JOIN zonas z ON z.id = t.zona_id, punto
             ORDER BY t.geom::geography <-> punto.g
@@ -64,12 +66,14 @@ class RepositorioParqueo(RepositorioBase):
         fila = await self._uno(
             """
             INSERT INTO sesiones_parqueo
-                (vehiculo_id, tramo_id, inicio_en, vence_en, tarifa_bloque_centavos,
-                 bloque_minutos, maximo_minutos, monto_reservado_centavos, latitud,
-                 longitud, idempotency_key, creada_en)
+                (vehiculo_id, tramo_id, inicio_en, vence_en, tarifa_hora_centavos,
+                 tarifa_bloque_centavos, bloque_minutos, maximo_minutos,
+                 monto_reservado_centavos, exoneracion, latitud, longitud,
+                 idempotency_key, creada_en)
             VALUES (:vehiculo_id, :tramo_id, :inicio_en, :vence_en,
-                    :tarifa_bloque_centavos, :bloque_minutos, :maximo_minutos,
-                    :monto_reservado_centavos, :latitud, :longitud,
+                    :tarifa_hora_centavos, :tarifa_bloque_centavos, :bloque_minutos,
+                    :maximo_minutos, :monto_reservado_centavos,
+                    CAST(:exoneracion AS exoneracion_tipo), :latitud, :longitud,
                     :idempotency_key, :inicio_en)
             RETURNING id
             """,

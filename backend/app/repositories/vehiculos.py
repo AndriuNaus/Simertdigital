@@ -8,7 +8,8 @@ from app.repositories.base import RepositorioBase
 # Vehículo con su sticker activo (o el último revocado si no hay activo).
 SELECT_VEHICULO = """
 SELECT v.id, v.usuario_id, v.placa, v.marca, v.modelo, v.anio, v.color,
-       v.creado_en,
+       v.creado_en, v.exoneracion::text AS exoneracion, v.salvoconducto_codigo,
+       v.beneficiario, v.exoneracion_vigente_hasta,
        n.uid AS nfc_uid, n.codigo_impreso AS nfc_codigo_impreso,
        n.estado::text AS nfc_estado, n.vinculado_en AS nfc_vinculado_en,
        n.revocado_en AS nfc_revocado_en,
@@ -55,7 +56,9 @@ class RepositorioVehiculos(RepositorioBase):
 
     async def bloquear(self, vehiculo_id: Any):
         return await self._uno(
-            "SELECT id, usuario_id, placa FROM vehiculos WHERE id = :id FOR UPDATE",
+            """SELECT id, usuario_id, placa, exoneracion::text AS exoneracion,
+                      exoneracion_vigente_hasta
+               FROM vehiculos WHERE id = :id FOR UPDATE""",
             id=vehiculo_id,
         )
 
@@ -125,4 +128,30 @@ class RepositorioVehiculos(RepositorioBase):
             por=revocado_por,
             motivo=motivo,
             ahora=ahora,
+        )
+
+    # --- Exoneraciones (Reglamento SIMERT, Art. 8-9, Disp. Gral. Quinta) ----
+    async def asignar_exoneracion(self, vehiculo_id: Any, datos: dict) -> None:
+        await self._ejecutar(
+            """
+            UPDATE vehiculos
+            SET exoneracion = CAST(:tipo AS exoneracion_tipo),
+                salvoconducto_codigo = :salvoconducto_codigo,
+                beneficiario = :beneficiario,
+                exoneracion_vigente_hasta = :vigente_hasta
+            WHERE id = :id
+            """,
+            id=vehiculo_id,
+            **datos,
+        )
+
+    async def quitar_exoneracion(self, vehiculo_id: Any) -> None:
+        await self._ejecutar(
+            """
+            UPDATE vehiculos
+            SET exoneracion = 'NINGUNA', salvoconducto_codigo = NULL,
+                beneficiario = NULL, exoneracion_vigente_hasta = NULL
+            WHERE id = :id
+            """,
+            id=vehiculo_id,
         )

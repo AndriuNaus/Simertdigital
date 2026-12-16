@@ -6,10 +6,12 @@ from typing import Any
 from app.repositories.base import RepositorioBase
 
 SELECT_INFRACCION = """
-SELECT i.id, i.sesion_id, i.vehiculo_id, v.placa, i.controlador_id,
-       i.minutos_excedidos, i.monto_centavos, i.cepo, i.grua,
-       i.estado::text AS estado, i.observacion, i.evidencia_ruta, i.creada_en
-FROM infracciones i JOIN vehiculos v ON v.id = i.vehiculo_id
+SELECT i.id, i.numero_boleta, i.motivo::text AS motivo, i.sesion_id, i.vehiculo_id,
+       i.placa, i.controlador_id, i.minutos_excedidos, i.monto_centavos, i.cepo,
+       i.grua, i.estado::text AS estado, i.observacion, i.evidencia_ruta,
+       i.vence_plazo_en, i.pagada_en, i.motivo_estado, i.creada_en,
+       v.usuario_id AS propietario_id
+FROM infracciones i LEFT JOIN vehiculos v ON v.id = i.vehiculo_id
 """
 
 
@@ -126,14 +128,27 @@ class RepositorioFiscalizacion(RepositorioBase):
             s=sesion_id,
         )
 
+    async def sin_registro_desde(self, placa: str, desde: datetime):
+        """Boleta `SIN_REGISTRO` no anulada de la placa desde `desde`."""
+        return await self._uno(
+            """SELECT id FROM infracciones
+               WHERE placa = :p AND motivo = 'SIN_REGISTRO'
+                 AND estado <> 'ANULADA' AND creada_en >= :desde
+               LIMIT 1""",
+            p=placa,
+            desde=desde,
+        )
+
     async def crear_infraccion(self, datos: dict) -> Any:
         fila = await self._uno(
             """
             INSERT INTO infracciones
-                (sesion_id, vehiculo_id, controlador_id, minutos_excedidos,
-                 monto_centavos, cepo, grua, observacion, creada_en)
-            VALUES (:sesion_id, :vehiculo_id, :controlador_id, :minutos_excedidos,
-                    :monto_centavos, :cepo, :grua, :observacion, :ahora)
+                (motivo, sesion_id, vehiculo_id, placa, controlador_id,
+                 minutos_excedidos, monto_centavos, cepo, grua, observacion,
+                 vence_plazo_en, creada_en)
+            VALUES (CAST(:motivo AS infraccion_motivo), :sesion_id, :vehiculo_id,
+                    :placa, :controlador_id, :minutos_excedidos, :monto_centavos,
+                    :cepo, :grua, :observacion, :vence_plazo_en, :ahora)
             RETURNING id
             """,
             **datos,
@@ -159,9 +174,75 @@ class RepositorioFiscalizacion(RepositorioBase):
             **params,
         )
 
-    async def guardar_evidencia(self, infraccion_id: Any, ruta: str) -> None:
-        await self._ejecutar(
-            "UPDATE infracciones SET evidencia_ruta = :r WHERE id = :id",
-            r=ruta,
+    async def infracciones_por_placa(
+        self, placa: str, limite: int, cursor: tuple[datetime, str] | None
+    ):
+        filtro, params = _filtro_cursor("i", cursor)
+        return await self._todos(
+            SELECT_INFRACCION
+            + f""" WHERE i.placa = :p{filtro}
+                   ORDER BY i.creada_en DESC, i.id DESC LIMIT :limite""",
+            p=placa,
+            limite=limite,
+            **params,
+        )
+
+    # --- Evidencias (Art. 14) ---------------------------------------------
+    async def evidencias(self, infraccion_ids: list[Any]):
+        if not infraccion_ids:
+            return []
+        return await self._todos(
+            """SELECT infraccion_id, tipo::text AS tipo, ruta, creada_en
+               FROM evidencias_infraccion
+               WHERE infraccion_id = ANY(:ids)
+               ORDER BY creada_en""",
+            ids=list(infraccion_ids),
+        )
+
+    async def evidencia(self, infraccion_id: Any, tipo: str):
+        return await self._uno(
+            """SELECT ruta FROM evidencias_infraccion
+               WHERE infraccion_id = :id AND tipo = CAST(:tipo AS evidencia_tipo)""",
             id=infraccion_id,
+            tipo=tipo,
+        )
+
+    async def guardar_evidencia(
+        self, infraccion_id: Any, tipo: str, ruta: str, ahora: datetime
+    ) -> bool:
+        fila = await self._uno(
+            """
+            INSERT INTO evidencias_infraccion (infraccion_id, tipo, ruta, creada_en)
+            VALUES (:id, CAST(:tipo AS evidencia_tipo), :ruta, :ahora)
+            ON CONFLICT (infraccion_id, tipo) DO NOTHING
+            RETURNING id
+            """,
+            id=infraccion_id,
+            tipo=tipo,
+            ruta=ruta,
+            ahora=ahora,
+        )
+        if fila and tipo == "INCUMPLIMIENTO":
+            # Compatibilidad con `evidencia_url` de v1.2.0.
+            await self._ejecutar(
+                "UPDATE infracciones SET evidencia_ruta = :r WHERE id = :id",
+                r=ruta,
+                id=infraccion_id,
+            )
+        return fila is not None
+
+    # --- Estados (Art. 15-17) ---------------------------------------------
+    async def cambiar_estado(
+        self, infraccion_id: Any, estado: str, motivo: str | None, ahora: datetime
+    ) -> None:
+        await self._ejecutar(
+            """UPDATE infracciones
+               SET estado = CAST(:estado AS infraccion_estado),
+                   motivo_estado = :motivo,
+                   pagada_en = :pagada_en
+               WHERE id = :id""",
+            id=infraccion_id,
+            estado=estado,
+            motivo=motivo,
+            pagada_en=ahora if estado == "PAGADA" else None,
         )

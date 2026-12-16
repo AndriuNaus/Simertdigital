@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.schemas.comunes import EstadoFiscal, ZonaCodigo
+from app.schemas.comunes import EstadoFiscal, Exoneracion, ZonaCodigo
 
 
 class SesionCrear(BaseModel):
@@ -35,12 +35,14 @@ class SesionParqueo(BaseModel):
     fin_en: datetime | None = None
     minutos_transcurridos: int
     minutos_restantes: int
+    tarifa_hora_centavos: int
     tarifa_bloque_centavos: int
     bloque_minutos: int
     maximo_minutos: int
     monto_reservado_centavos: int
     monto_cobrado_centavos: int | None = None
     reembolso_centavos: int | None = None
+    exoneracion: Exoneracion = "NINGUNA"
 
 
 class SesionVigente(BaseModel):

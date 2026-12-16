@@ -33,6 +33,7 @@ class RepositorioBilletera(RepositorioBase):
         ahora: datetime,
         sesion_id: Any = None,
         orden_id: Any = None,
+        infraccion_id: Any = None,
     ):
         """Inserta el movimiento y actualiza el saldo (misma transacción).
 
@@ -45,10 +46,10 @@ class RepositorioBilletera(RepositorioBase):
             INSERT INTO movimientos_billetera
                 (billetera_id, tipo, concepto, monto_centavos,
                  saldo_resultante_centavos, referencia, sesion_id, orden_id,
-                 creado_en)
+                 infraccion_id, creado_en)
             VALUES (:b, CAST(:tipo AS movimiento_tipo),
                     CAST(:concepto AS movimiento_concepto), :monto, :saldo,
-                    :referencia, :sesion_id, :orden_id, :ahora)
+                    :referencia, :sesion_id, :orden_id, :infraccion_id, :ahora)
             RETURNING {COLUMNAS_MOV}
             """,
             b=billetera["id"],
@@ -59,6 +60,7 @@ class RepositorioBilletera(RepositorioBase):
             referencia=referencia,
             sesion_id=sesion_id,
             orden_id=orden_id,
+            infraccion_id=infraccion_id,
             ahora=ahora,
         )
         await self._ejecutar(

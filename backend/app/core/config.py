@@ -41,6 +41,15 @@ class Configuracion(BaseSettings):
 
     remitentes_autorizados: dict[str, list[str]] = REMITENTES_POR_DEFECTO
 
+    # Reglamento SIMERT (Resolución 33-A-2025), TS-19.
+    # PROVISIONAL: el monto por no registrar la ocupación (Art. 6) lo fija el
+    # Art. 27 de la Ordenanza 050-2022, que aún no está en el repositorio. Se usa
+    # el primer tramo de la tabla de sanciones hasta confirmarlo.
+    multa_sin_registro_centavos: int = 300
+    # Art. 17: correos institucionales de la Administración SIMERT y de la
+    # Comisaría de Tránsito que reciben el aviso de cada boleta (JSON).
+    correos_aviso_infraccion: list[str] = []
+
 
 @lru_cache
 def obtener_configuracion() -> Configuracion:

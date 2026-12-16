@@ -1,6 +1,6 @@
 """Espejo de los esquemas del tag `Vehículos` en docs/openapi.yaml."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -46,6 +46,27 @@ class NfcVinculo(BaseModel):
     motivo_revocacion: str | None = None
 
 
+class ExoneracionVehiculo(BaseModel):
+    """Art. 8-9 y Disp. Gral. Quinta del Reglamento SIMERT (TS-19)."""
+
+    tipo: Literal["DISCAPACIDAD", "ELECTRICO"]
+    salvoconducto_codigo: str | None = None
+    beneficiario: str | None = None
+    vigente_hasta: date | None = None
+    vigente: bool
+
+
+class ExoneracionAsignar(BaseModel):
+    tipo: Literal["DISCAPACIDAD", "ELECTRICO"]
+    salvoconducto_codigo: str | None = Field(default=None, min_length=3, max_length=30)
+    beneficiario: str | None = Field(default=None, min_length=3, max_length=160)
+    vigente_hasta: date | None = None
+
+
+class ExoneracionRevocar(BaseModel):
+    motivo: str = Field(min_length=10, max_length=300)
+
+
 class Vehiculo(BaseModel):
     id: UUID
     placa: str
@@ -54,6 +75,7 @@ class Vehiculo(BaseModel):
     anio: int | None = None
     color: str | None = None
     nfc: NfcVinculo | None = None
+    exoneracion: ExoneracionVehiculo | None = None
     creado_en: datetime
 
 

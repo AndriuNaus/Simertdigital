@@ -3,11 +3,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.deps import Controlador, Sesion
-from app.schemas.comunes import PATRON_CODIGO_IMPRESO
+from app.schemas.comunes import PATRON_CODIGO_IMPRESO, EvidenciaTipo
 from app.schemas.fiscalizacion import (
     ConsultaFiscal,
     Infraccion,
@@ -73,16 +73,23 @@ async def adjuntar_evidencia(
     sesion: Sesion,
     controlador: Controlador,
     foto: Annotated[UploadFile, File()],
+    tipo: Annotated[EvidenciaTipo, Form()] = "INCUMPLIMIENTO",
 ) -> Infraccion:
     contenido = await foto.read(servicio.MAXIMO_EVIDENCIA_BYTES + 1)
     return await servicio.adjuntar_evidencia(
-        sesion, controlador, infraccion_id, contenido, foto.content_type
+        sesion, controlador, infraccion_id, contenido, foto.content_type, tipo
     )
 
 
 @router_evidencias.get("/evidencias/{infraccion_id}", response_class=FileResponse)
 async def evidencia(
-    infraccion_id: UUID, expira: int, firma: str, sesion: Sesion
+    infraccion_id: UUID,
+    expira: int,
+    firma: str,
+    sesion: Sesion,
+    tipo: EvidenciaTipo | None = None,
 ) -> FileResponse:
-    ruta, tipo = await servicio.archivo_evidencia(sesion, infraccion_id, expira, firma)
-    return FileResponse(ruta, media_type=tipo)
+    ruta, mime = await servicio.archivo_evidencia(
+        sesion, infraccion_id, expira, firma, tipo
+    )
+    return FileResponse(ruta, media_type=mime)

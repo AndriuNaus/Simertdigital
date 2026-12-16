@@ -7,10 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import reloj
 from app.core.base_datos import en_transaccion
-from app.core.errores import ErrorDominio, no_encontrado, sin_permiso
+from app.core.errores import ErrorDominio, no_encontrado, sin_permiso, validacion
 from app.repositories.auditoria import RepositorioAuditoria
 from app.repositories.vehiculos import RepositorioVehiculos
 from app.schemas.vehiculos import (
+    ExoneracionAsignar,
+    ExoneracionRevocar,
     ListaVehiculos,
     NfcVincular,
     NfcVinculo,
@@ -131,3 +133,60 @@ async def revocar_nfc(sesion: AsyncSession, admin, vehiculo_id: Any, motivo: str
         return revocado
 
     return a_nfc(await en_transaccion(sesion, transaccion))
+
+
+# --- Exoneraciones (Reglamento SIMERT, Art. 8-9 y Disp. Gral. Quinta) ----------
+async def asignar_exoneracion(
+    sesion: AsyncSession, admin, vehiculo_id: Any, datos: ExoneracionAsignar
+) -> Vehiculo:
+    if datos.tipo == "DISCAPACIDAD" and not (
+        datos.salvoconducto_codigo and datos.beneficiario
+    ):
+        raise validacion(
+            "La exoneración por discapacidad exige el código del salvoconducto"
+            " y el nombre del beneficiario.",
+            {"campos": ["salvoconducto_codigo", "beneficiario"]},
+        )
+    repo = RepositorioVehiculos(sesion)
+
+    async def transaccion():
+        if not await repo.bloquear(vehiculo_id):
+            raise _no_existe(vehiculo_id)
+        await repo.asignar_exoneracion(vehiculo_id, datos.model_dump())
+        await RepositorioAuditoria(sesion).registrar(
+            actor_id=admin["id"],
+            accion="EXONERACION_ASIGNADA",
+            entidad="vehiculos",
+            entidad_id=vehiculo_id,
+            datos=datos.model_dump(mode="json"),
+        )
+        return await repo.obtener(vehiculo_id)
+
+    return a_vehiculo(await en_transaccion(sesion, transaccion))
+
+
+async def revocar_exoneracion(
+    sesion: AsyncSession, admin, vehiculo_id: Any, datos: ExoneracionRevocar
+) -> Vehiculo:
+    """Art. 9: el administrador revoca el salvoconducto por mal uso."""
+    repo = RepositorioVehiculos(sesion)
+
+    async def transaccion():
+        vehiculo = await repo.bloquear(vehiculo_id)
+        if not vehiculo:
+            raise _no_existe(vehiculo_id)
+        if vehiculo["exoneracion"] == "NINGUNA":
+            raise ErrorDominio(
+                409, "CONFLICTO", "El vehículo no tiene exoneración.", {}
+            )
+        await repo.quitar_exoneracion(vehiculo_id)
+        await RepositorioAuditoria(sesion).registrar(
+            actor_id=admin["id"],
+            accion="EXONERACION_REVOCADA",
+            entidad="vehiculos",
+            entidad_id=vehiculo_id,
+            datos={"tipo": vehiculo["exoneracion"], "motivo": datos.motivo},
+        )
+        return await repo.obtener(vehiculo_id)
+
+    return a_vehiculo(await en_transaccion(sesion, transaccion))

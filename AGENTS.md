@@ -18,16 +18,22 @@ Eres un agente de ingeniería de software que trabaja en **SIMERT Digital con NF
    - El **Controlador Municipal** (`RF-04`) sí escanea el sticker NFC del parabrisas para consultar en tiempo real el estado (`ACTIVO`, `EN_GRACIA`, `VENCIDO`, `SIN_SESION`), con respaldo de búsqueda manual por código impreso o placa. Cada consulta queda en `verificaciones` y se cuenta dentro de su turno (`turnos_controlador`).
    - **No existe "extender tiempo":** al iniciar se reserva el máximo continuo de la zona; al finalizar se cobra lo usado y se reembolsa el resto.
 2. **Tarifas y Tiempos Oficiales (Ordenanza 050-2022):**
-   - **Zona A (Centro Histórico, incluye calle 18 de Noviembre):** `$0.50 / hora` (`$0.25 / 30 min`), tiempo máximo continuo **2 horas (120 min)**.
-   - **Zona B (Perímetro / sectores regulados):** `$0.25 / hora`, tiempo máximo continuo **3 horas (180 min)**.
+   - **Zona A (Centro Histórico, incluye calle 18 de Noviembre):** `$0.50 / hora`, fracciones de **15 min** (12,5 ¢), tiempo máximo continuo **2 horas (120 min)**.
+   - **Zona B (Perímetro / sectores regulados):** `$0.25 / hora`, fracciones de **30 min** (12,5 ¢), tiempo máximo continuo **3 horas (180 min)**.
+   - **Fracciones (Reglamento SIMERT, Res. 33-A-2025, Art. 12):** la tarjeta de $1,50 se divide en 12 fracciones; se cobran las fracciones iniciadas y el total se redondea una vez al centavo superior (ADR-0013).
    - **Tiempo de gracia:** **15 minutos** posteriores al vencimiento antes de marcar infracción.
    - **Sanciones de referencia:** 16–30 min ($3), 31–60 min ($5 + cepo), 61–120 min ($10 + cepo), >121 min ($40 + grúa).
-3. **Recargas de Saldo sin Convenio Bancario (`RF-03`, `RNF-02`):**
+3. **Reglamento SIMERT (Resolución 33-A-2025, TS-19):**
+   - **Boleta de notificación** (Art. 14): por exceso de tiempo o por **no registrar la ocupación** (Art. 6), también a placas que no usan la app (la sanción va al propietario, Art. 19). Lleva número de boleta y **tres fotos** (incumplimiento, vehículo con placa y zona, boleta fijada). Monto por no registro **provisional** hasta tener el Art. 27 de la Ordenanza 050-2022.
+   - **Plazo de 10 días hábiles** para impugnar ante la Comisaría o pagar voluntariamente (Art. 15-17); el pago puede hacerse con el saldo de la app.
+   - **Consulta por placa** de las notificaciones desde la app (Art. 11).
+   - **Exoneraciones** que solo asigna la administración: salvoconducto de discapacidad (gratis, máximo 2 h) y vehículos eléctricos (gratis) (Art. 8-9, Disp. Gral. Quinta).
+4. **Recargas de Saldo sin Convenio Bancario (`RF-03`, `RNF-02`):**
    - Modelo tipo **PagoBox**: el conductor genera una orden de recarga (`ordenes_recarga`) con monto y código único (ej. `SIM-XXXX`) y transfiere a la cuenta del proyecto.
    - Un worker lee notificaciones oficiales en el correo de recaudación (filtrando remitentes bancarios verificados: Banco de Loja, Pichincha, Guayaquil), extrae monto, referencia y código mediante IA/parser estructurado, verifica unicidad en `comprobantes_bancarios` (`UNIQUE` en `numero_comprobante`) y acredita saldo en una transacción ACID (`0%` doble acreditación).
-4. **Integridad Transaccional e Idempotencia (`RF-05`):**
+5. **Integridad Transaccional e Idempotencia (`RF-05`):**
    - Prohibidas las sesiones activas simultáneas para un mismo vehículo (`UNIQUE` parcial en BD).
-   - Toda mutación crítica (`POST /parqueos`, `POST /billetera/acreditaciones`) exige `Idempotency-Key` y bloqueo transaccional en PostgreSQL.
+   - Toda mutación crítica (`POST /parqueos`, `POST /billetera/acreditaciones`, `POST /infracciones/{id}/pago`) exige `Idempotency-Key` y bloqueo transaccional en PostgreSQL.
    - El reloj del servidor es la única fuente de verdad para calcular `vence_en`.
 
 ## 3. Arquitectura y Estructura del Monorepo
@@ -50,18 +56,18 @@ simert-digital-nfc/
 └── docker-compose.yml         # PostgreSQL/PostGIS + Backend + Worker local
 ```
 
-## 4. Modelo de Datos (16 tablas, `docs/MODELO_DATOS.md`)
+## 4. Modelo de Datos (17 tablas, `docs/MODELO_DATOS.md`)
 
 | Grupo | Tablas |
 | :--- | :--- |
 | Identidad y vehículos | `usuarios`, `vehiculos`, `nfc_tags`, `recuperaciones_contrasena` |
 | Billetera y recargas | `billeteras`, `movimientos_billetera`, `ordenes_recarga`, `comprobantes_bancarios` |
-| Catálogo y parqueo | `zonas`, `tramos`, `sesiones_parqueo`, `infracciones` |
+| Catálogo y parqueo | `zonas`, `tramos`, `sesiones_parqueo`, `infracciones`, `evidencias_infraccion` |
 | Fiscalización | `turnos_controlador`, `verificaciones` |
 | Soporte | `claves_idempotencia`, `auditoria` |
 
 No se crean tablas, columnas ni tipos fuera de esta lista sin actualizar antes
-`docs/MODELO_DATOS.md` y `docs/openapi.yaml` (contrato v1.2.0, 27 rutas).
+`docs/MODELO_DATOS.md` y `docs/openapi.yaml` (contrato v1.3.0, 32 rutas).
 Las pantallas de diseño (PDF "SIMERT Digital – Pantallas de la app") son solo
 referencia visual: ante cualquier conflicto mandan este archivo y `docs/`.
 

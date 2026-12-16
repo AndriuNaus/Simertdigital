@@ -7,6 +7,7 @@ from app.api import (
     billetera,
     catalogo,
     fiscalizacion,
+    infracciones,
     parqueos,
     sistema,
     vehiculos,
@@ -35,6 +36,8 @@ def crear_app() -> FastAPI:
         parqueos.router,
         fiscalizacion.router,
         fiscalizacion.router_evidencias,
+        infracciones.router,
+        infracciones.router_admin,
         catalogo.router,
         sistema.router,
     ):

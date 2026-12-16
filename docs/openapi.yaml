@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: SIMERT Digital con NFC — API REST
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Contrato único de la API del SIMERT Digital (Municipio de Loja).
 
@@ -11,8 +11,9 @@ info:
       convierte a `America/Guayaquil` (GMT-5) solo para mostrar.
     - Todo monto monetario viaja en **centavos enteros** (`saldo_centavos`,
       `monto_centavos`). Nunca se usan decimales flotantes.
-    - `POST /parqueos`, `POST /parqueos/{sesion_id}/finalizar` y
-      `POST /billetera/acreditaciones` exigen el header `Idempotency-Key`
+    - `POST /parqueos`, `POST /parqueos/{sesion_id}/finalizar`,
+      `POST /billetera/acreditaciones` y `POST /infracciones/{infraccion_id}/pago`
+      exigen el header `Idempotency-Key`
       (UUID v4). Repetir la misma clave con el mismo cuerpo devuelve la misma
       respuesta; con cuerpo distinto devuelve `409 IDEMPOTENCIA_CONFLICTO`.
     - El reloj del servidor es la única fuente de verdad para `vence_en`,
@@ -24,6 +25,18 @@ info:
     - `EN_GRACIA`: `vence_en <= ahora < vence_en + 15 min`.
     - `VENCIDO`: `ahora >= vence_en + 15 min`.
     - `SIN_SESION`: el vehículo no tiene sesión vigente ni vencida por liquidar.
+
+    Reglamento SIMERT (Resolución 33-A-2025, v1.3.0, TS-19):
+    - Cobro por fracciones de la tarjeta de $1,50 (12 × 12,5 ¢): 15 min en
+      Zona A y 30 min en Zona B; el total se redondea una vez al centavo
+      superior (Art. 12).
+    - Infracción por exceso de tiempo o por no registrar la ocupación, también
+      para placas que no están en la app (Art. 6, 14 y 19), con número de
+      boleta, tres fotos (Art. 14) y plazo de 10 días hábiles para impugnar o
+      pagar (Art. 15-17).
+    - Exoneraciones por salvoconducto de discapacidad (máximo 2 h) y por
+      vehículo eléctrico (Art. 8-9, Disp. Gral. Quinta).
+    - Cualquier usuario consulta las notificaciones de una placa (Art. 11).
   contact:
     name: Equipo SIMERT Digital — UIDE Loja
   license:
@@ -46,6 +59,10 @@ tags:
     description: Inicio y fin de sesiones validadas por geocerca GPS.
   - name: Fiscalización
     description: Consulta de estado por NFC/placa y registro de infracciones.
+  - name: Infracciones
+    description: Consulta de notificaciones por placa y pago voluntario (Reglamento SIMERT).
+  - name: Administración
+    description: Exoneraciones y estados de las boletas (rol ADMIN).
   - name: Catálogo
     description: Zonas tarifarias y tramos regulados (PostGIS).
   - name: Sistema
@@ -775,24 +792,40 @@ paths:
           $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Fiscalización]
-      summary: Registra una infracción calculada por el servidor
+      summary: Emite la boleta de notificación (monto calculado por el servidor)
       description: |
-        El cliente **no envía el monto**: el servidor lo calcula con la tabla de
-        sanciones de la Ordenanza 050-2022 (16-30 min → $3; 31-60 → $5 + cepo;
-        61-120 → $10 + cepo; >121 → $40 + grúa).
+        El cliente **no envía el monto**. Con `motivo = EXCESO_TIEMPO` (por
+        defecto) el servidor usa la tabla de sanciones de la Ordenanza 050-2022
+        (16-30 min → $3; 31-60 → $5 + cepo; 61-120 → $10 + cepo; >121 → $40 +
+        grúa): la sesión debe seguir `ACTIVA` con `estado_fiscal = VENCIDO`; si
+        no, `422 VALIDACION_INVALIDA`. Una sesión con una infracción no anulada
+        devuelve `409 INFRACCION_DUPLICADA`.
 
-        La sesión debe seguir `ACTIVA` con `estado_fiscal = VENCIDO` y al menos
-        16 minutos excedidos; si no, `422 VALIDACION_INVALIDA`. Una sesión con
-        una infracción no anulada devuelve `409 INFRACCION_DUPLICADA`.
+        Con `motivo = SIN_REGISTRO` (Reglamento SIMERT, Art. 6) se envía la
+        `placa`, esté o no en la app. Si el vehículo tiene una sesión activa →
+        `422 VALIDACION_INVALIDA`; si tiene salvoconducto vigente →
+        `422 VEHICULO_EXONERADO`; una segunda boleta de la misma placa en el
+        mismo día de Loja → `409 INFRACCION_DUPLICADA`. El monto sale de la
+        configuración `MULTA_SIN_REGISTRO_CENTAVOS` (PROVISIONAL: 300 hasta
+        confirmar el Art. 27 de la Ordenanza 050-2022).
+
+        Cada boleta recibe `numero_boleta` y `vence_plazo_en` (10 días hábiles)
+        y se avisa por correo a la Administración y a la Comisaría (Art. 17).
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/InfraccionCrear'
-            example:
-              sesion_id: 1b7d0c44-1a2e-4f2b-9c11-77a1f0c2b901
-              observacion: Vehículo sin conductor en el tramo 04.
+            examples:
+              exceso:
+                value:
+                  sesion_id: 1b7d0c44-1a2e-4f2b-9c11-77a1f0c2b901
+                  observacion: Vehículo sin conductor en el tramo 04.
+              sin_registro:
+                value:
+                  motivo: SIN_REGISTRO
+                  placa: LBC-0999
       responses:
         '201':
           description: Infracción registrada
@@ -824,13 +857,15 @@ paths:
       - $ref: '#/components/parameters/InfraccionId'
     post:
       tags: [Fiscalización]
-      summary: Adjunta la foto de evidencia de una infracción
+      summary: Adjunta una de las tres fotos de la boleta (Art. 14)
       description: |
-        Una sola foto por infracción, solo por el controlador que la registró
-        y mientras esté `REGISTRADA`. Formatos `image/jpeg` o `image/png`,
-        máximo 5 MB. El servidor guarda el archivo, llena
-        `infracciones.evidencia_ruta` y escribe `auditoria`
-        (`EVIDENCIA_ADJUNTADA`). Un segundo envío devuelve `409 CONFLICTO`.
+        Una foto por cada `tipo` (`INCUMPLIMIENTO`, `VEHICULO`,
+        `BOLETA_FIJADA`), solo por el controlador que la registró y mientras
+        esté `REGISTRADA`. Sin `tipo` se toma `INCUMPLIMIENTO` (compatibilidad
+        con v1.2.0). Formatos `image/jpeg` o `image/png`, máximo 5 MB. El
+        servidor guarda el archivo en `evidencias_infraccion` y escribe
+        `auditoria` (`EVIDENCIA_ADJUNTADA`). Repetir un tipo devuelve
+        `409 CONFLICTO`. `evidencia_completa` pasa a true con las tres.
       requestBody:
         required: true
         content:
@@ -842,6 +877,8 @@ paths:
                 foto:
                   type: string
                   format: binary
+                tipo:
+                  $ref: '#/components/schemas/EvidenciaTipo'
             encoding:
               foto:
                 contentType: image/jpeg, image/png
@@ -878,14 +915,20 @@ paths:
       - $ref: '#/components/parameters/InfraccionId'
     get:
       tags: [Fiscalización]
-      summary: Entrega la foto de evidencia con la URL firmada
+      summary: Entrega una foto de evidencia con la URL firmada
       description: |
-        Es la ruta a la que apunta `Infraccion.evidencia_url`. No usa token: la
-        autorización es la firma HMAC-SHA256 de `infraccion_id` y `expira`
-        (epoch en segundos), válida 15 minutos. Firma inválida o vencida →
+        Es la ruta a la que apuntan `Infraccion.evidencias[].url` y
+        `Infraccion.evidencia_url`. No usa token: la autorización es la firma
+        HMAC-SHA256 de `infraccion_id`, `tipo` (si viene) y `expira` (epoch en
+        segundos), válida 15 minutos. Firma inválida o vencida →
         `403 SIN_PERMISO`.
       security: []
       parameters:
+        - in: query
+          name: tipo
+          required: false
+          schema:
+            $ref: '#/components/schemas/EvidenciaTipo'
         - in: query
           name: expira
           required: true
@@ -913,6 +956,167 @@ paths:
           $ref: '#/components/responses/SinPermiso'
         '404':
           $ref: '#/components/responses/NoEncontrado'
+
+  /infracciones:
+    get:
+      tags: [Infracciones]
+      summary: Notificaciones de una placa (Reglamento SIMERT, Art. 11)
+      description: |
+        Cualquier usuario autenticado (no `SERVICIO`) consulta las boletas de
+        una placa, más recientes primero. El propietario del vehículo, los
+        controladores y la administración reciben las fotos y la observación;
+        el resto las recibe vacías.
+      parameters:
+        - in: query
+          name: placa
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}-[0-9]{3,4}$'
+        - $ref: '#/components/parameters/Limite'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de infracciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaInfracciones'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /infracciones/{infraccion_id}/pago:
+    parameters:
+      - $ref: '#/components/parameters/InfraccionId'
+    post:
+      tags: [Infracciones]
+      summary: Pago voluntario de la multa con el saldo (Art. 16)
+      description: |
+        Solo el propietario del vehículo (rol `CONDUCTOR`). Debita
+        `monto_centavos` con concepto `MULTA` y deja la boleta `PAGADA` en la
+        misma transacción. Una boleta `REGISTRADA` se paga hasta
+        `vence_plazo_en`; una `IMPUGNADA`, hasta que la Comisaría resuelva
+        (Art. 17 num. 4). Exige `Idempotency-Key`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Boleta pagada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Infraccion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La boleta ya no se puede pagar (`INFRACCION_NO_PAGABLE`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: '`PLAZO_VENCIDO` o `SALDO_INSUFICIENTE`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  codigo: PLAZO_VENCIDO
+                  mensaje: Pasó el plazo de 10 días hábiles para el pago voluntario.
+                  detalle: {vence_plazo_en: '2026-12-18T05:00:00Z'}
+                  trace_id: 1a2b3c4d5e6f7a8b
+
+  /admin/infracciones/{infraccion_id}/estado:
+    parameters:
+      - $ref: '#/components/parameters/InfraccionId'
+    post:
+      tags: [Administración]
+      summary: Registra impugnación, remisión a la Comisaría o anulación
+      description: |
+        Rol `ADMIN`. Transiciones: `REGISTRADA` → `IMPUGNADA` | `REMITIDA_COMISARIA`
+        | `ANULADA`; `IMPUGNADA` → `REMITIDA_COMISARIA` | `ANULADA`;
+        `REMITIDA_COMISARIA` → `ANULADA`. Una `REGISTRADA` solo se remite cuando
+        venció su plazo (Art. 17 num. 3). Otra transición → `409 TRANSICION_INVALIDA`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InfraccionCambioEstado'
+      responses:
+        '200':
+          description: Boleta actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Infraccion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /admin/vehiculos/{vehiculo_id}/exoneracion:
+    parameters:
+      - $ref: '#/components/parameters/VehiculoId'
+    put:
+      tags: [Administración]
+      summary: Asigna la exoneración de un vehículo (Art. 8-9, Disp. Gral. Quinta)
+      description: |
+        Rol `ADMIN`; el conductor no puede autodeclararse. `DISCAPACIDAD` exige
+        `salvoconducto_codigo` y `beneficiario`. Escribe `auditoria`
+        (`EXONERACION_ASIGNADA`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExoneracionAsignar'
+      responses:
+        '200':
+          description: Vehículo con su exoneración
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehiculo'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /admin/vehiculos/{vehiculo_id}/exoneracion/revocar:
+    parameters:
+      - $ref: '#/components/parameters/VehiculoId'
+    post:
+      tags: [Administración]
+      summary: Revoca la exoneración por mal uso (Art. 9)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExoneracionRevocar'
+      responses:
+        '200':
+          description: Vehículo sin exoneración
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehiculo'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
 
   /zonas:
     get:
@@ -1289,9 +1493,76 @@ components:
           allOf:
             - $ref: '#/components/schemas/NfcVinculo'
           nullable: true
+        exoneracion:
+          allOf:
+            - $ref: '#/components/schemas/ExoneracionVehiculo'
+          nullable: true
+          description: Nulo si el vehículo no tiene exoneración (TS-19).
         creado_en:
           type: string
           format: date-time
+
+    Exoneracion:
+      type: string
+      description: |
+        Reglamento SIMERT. `DISCAPACIDAD`: salvoconducto de la Dirección de
+        Movilidad (Art. 8-9), parqueo sin costo y máximo 120 min (Disp. Gral.
+        Quinta). `ELECTRICO`: vehículo 100 % eléctrico o cero emisiones, sin
+        costo (Disp. Gral. Quinta, Art. 214D LOTTTSV).
+      enum: [NINGUNA, DISCAPACIDAD, ELECTRICO]
+
+    ExoneracionVehiculo:
+      type: object
+      required: [tipo, vigente]
+      properties:
+        tipo:
+          type: string
+          enum: [DISCAPACIDAD, ELECTRICO]
+        salvoconducto_codigo:
+          type: string
+          nullable: true
+          example: DMTT-2026-0042
+        beneficiario:
+          type: string
+          nullable: true
+          description: Persona autorizada; el controlador verifica que ocupe el vehículo (Art. 9).
+        vigente_hasta:
+          type: string
+          format: date
+          nullable: true
+        vigente:
+          type: boolean
+          description: Calculado por el servidor con la fecha de Loja.
+
+    ExoneracionAsignar:
+      type: object
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+          enum: [DISCAPACIDAD, ELECTRICO]
+        salvoconducto_codigo:
+          type: string
+          minLength: 3
+          maxLength: 30
+          description: Obligatorio con `DISCAPACIDAD`.
+        beneficiario:
+          type: string
+          minLength: 3
+          maxLength: 160
+          description: Obligatorio con `DISCAPACIDAD`.
+        vigente_hasta:
+          type: string
+          format: date
+
+    ExoneracionRevocar:
+      type: object
+      required: [motivo]
+      properties:
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 300
 
     Billetera:
       type: object
@@ -1333,7 +1604,7 @@ components:
           minimum: 0
         concepto:
           type: string
-          enum: [RECARGA, PARQUEO, REEMBOLSO, AJUSTE, REVERSO]
+          enum: [RECARGA, PARQUEO, REEMBOLSO, AJUSTE, REVERSO, MULTA]
         referencia:
           type: string
           nullable: true
@@ -1490,6 +1761,7 @@ components:
           vence_en,
           minutos_transcurridos,
           minutos_restantes,
+          tarifa_hora_centavos,
           tarifa_bloque_centavos,
           bloque_minutos,
           maximo_minutos,
@@ -1533,26 +1805,33 @@ components:
         minutos_restantes:
           type: integer
           minimum: 0
+        tarifa_hora_centavos:
+          type: integer
+          example: 50
         tarifa_bloque_centavos:
           type: integer
-          example: 25
+          example: 13
+          description: Precio de una fracción suelta (12,5 ¢ redondeado); el total se calcula con `tarifa_hora_centavos`.
         bloque_minutos:
           type: integer
-          example: 30
+          example: 15
         maximo_minutos:
           type: integer
           example: 120
         monto_reservado_centavos:
           type: integer
           example: 100
+          description: 0 si la sesión está exonerada.
         monto_cobrado_centavos:
           type: integer
           nullable: true
-          example: 50
+          example: 38
         reembolso_centavos:
           type: integer
           nullable: true
-          example: 50
+          example: 62
+        exoneracion:
+          $ref: '#/components/schemas/Exoneracion'
 
     EstadoFiscal:
       type: string
@@ -1560,22 +1839,65 @@ components:
 
     InfraccionCrear:
       type: object
-      required: [sesion_id]
+      description: |
+        Boleta de notificación (Reglamento SIMERT, Art. 14). `EXCESO_TIEMPO`
+        exige `sesion_id`; `SIN_REGISTRO` (Art. 6) exige `placa` y sirve para
+        placas que no están en la app (la sanción va al propietario, Art. 19).
       properties:
+        motivo:
+          $ref: '#/components/schemas/InfraccionMotivo'
         sesion_id:
           type: string
           format: uuid
+          description: Obligatorio con `EXCESO_TIEMPO`.
+        placa:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{3,4}$'
+          description: Obligatoria con `SIN_REGISTRO`. Se normaliza a mayúsculas.
         observacion:
           type: string
           maxLength: 300
+
+    InfraccionMotivo:
+      type: string
+      default: EXCESO_TIEMPO
+      enum: [EXCESO_TIEMPO, SIN_REGISTRO]
+
+    InfraccionEstado:
+      type: string
+      description: |
+        `REGISTRADA` al emitir; `IMPUGNADA` si el administrado impugna ante la
+        Comisaría (Art. 15); `PAGADA` por pago voluntario (Art. 16);
+        `REMITIDA_COMISARIA` al vencer el plazo sin pago (Art. 17 num. 3);
+        `ANULADA` por informe de la Administración (Art. 14).
+      enum: [REGISTRADA, IMPUGNADA, PAGADA, REMITIDA_COMISARIA, ANULADA]
+
+    EvidenciaTipo:
+      type: string
+      description: Las tres fotos del Art. 14 (incumplimiento, vehículo con placa y zona, boleta fijada).
+      enum: [INCUMPLIMIENTO, VEHICULO, BOLETA_FIJADA]
+
+    EvidenciaInfraccion:
+      type: object
+      required: [tipo, url, creada_en]
+      properties:
+        tipo:
+          $ref: '#/components/schemas/EvidenciaTipo'
+        url:
+          type: string
+          format: uri
+          description: URL firmada (15 min).
+        creada_en:
+          type: string
+          format: date-time
 
     Infraccion:
       type: object
       required:
         [
           id,
-          sesion_id,
-          vehiculo_id,
+          numero_boleta,
+          motivo,
           placa,
           controlador_id,
           minutos_excedidos,
@@ -1583,18 +1905,31 @@ components:
           cepo,
           grua,
           estado,
+          evidencias,
+          evidencia_completa,
+          vence_plazo_en,
+          plazo_vigente,
           creada_en,
         ]
       properties:
         id:
           type: string
           format: uuid
+        numero_boleta:
+          type: integer
+          format: int64
+          example: 1024
+        motivo:
+          $ref: '#/components/schemas/InfraccionMotivo'
         sesion_id:
           type: string
           format: uuid
+          nullable: true
         vehiculo_id:
           type: string
           format: uuid
+          nullable: true
+          description: Nulo si la placa no está registrada en la app.
         placa:
           type: string
         controlador_id:
@@ -1602,7 +1937,8 @@ components:
           format: uuid
         minutos_excedidos:
           type: integer
-          minimum: 16
+          minimum: 0
+          description: 0 con `SIN_REGISTRO`; 16 o más con `EXCESO_TIEMPO`.
         monto_centavos:
           type: integer
           example: 300
@@ -1611,8 +1947,7 @@ components:
         grua:
           type: boolean
         estado:
-          type: string
-          enum: [REGISTRADA, PAGADA, ANULADA]
+          $ref: '#/components/schemas/InfraccionEstado'
         observacion:
           type: string
           nullable: true
@@ -1620,10 +1955,44 @@ components:
           type: string
           format: uri
           nullable: true
-          description: URL firmada (15 min) para ver la foto de evidencia.
+          deprecated: true
+          description: URL firmada de la foto `INCUMPLIMIENTO` (compatibilidad con v1.2.0).
+        evidencias:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenciaInfraccion'
+          description: Vacío en la consulta por placa de quien no es el propietario.
+        evidencia_completa:
+          type: boolean
+          description: true cuando están las tres fotos del Art. 14.
+        vence_plazo_en:
+          type: string
+          format: date-time
+          description: Fin del término de 10 días hábiles para impugnar o pagar (Art. 15-16).
+        plazo_vigente:
+          type: boolean
+        pagada_en:
+          type: string
+          format: date-time
+          nullable: true
+        motivo_estado:
+          type: string
+          nullable: true
         creada_en:
           type: string
           format: date-time
+
+    InfraccionCambioEstado:
+      type: object
+      required: [estado, motivo]
+      properties:
+        estado:
+          type: string
+          enum: [IMPUGNADA, REMITIDA_COMISARIA, ANULADA]
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 300
 
     PaginaInfracciones:
       type: object
@@ -1802,10 +2171,12 @@ components:
           example: 50
         tarifa_bloque_centavos:
           type: integer
-          example: 25
+          example: 13
+          description: Precio de una fracción suelta (12,5 ¢ redondeado al centavo).
         bloque_minutos:
           type: integer
-          example: 30
+          example: 15
+          description: Duración de una fracción de la tarjeta (A 15 min, B 30 min).
         maximo_minutos:
           type: integer
           example: 120

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import reloj
 from app.core.errores import ErrorDominio, no_encontrado
+from app.domain import fiscal
 from app.domain.tarifas import liquidar, monto_reserva
 from app.repositories.auditoria import RepositorioAuditoria
 from app.repositories.billetera import RepositorioBilletera
@@ -74,10 +75,19 @@ async def iniciar(
                 f"El vehículo {vehiculo['placa']} ya tiene una sesión activa.",
                 {"sesion_id": str(activa["id"])},
             )
-        reserva = monto_reserva(
-            tramo["tarifa_bloque_centavos"],
-            tramo["bloque_minutos"],
-            tramo["maximo_minutos"],
+        # Reglamento SIMERT: con salvoconducto (Art. 8) o vehículo eléctrico
+        # (Disp. Gral. Quinta) no se cobra; con discapacidad el máximo es 2 h.
+        hoy = ahora.astimezone(fiscal.ZONA_LOCAL).date()
+        exoneracion = fiscal.exoneracion_vigente(
+            vehiculo["exoneracion"], vehiculo["exoneracion_vigente_hasta"], hoy
+        )
+        maximo = fiscal.maximo_con_exoneracion(tramo["maximo_minutos"], exoneracion)
+        reserva = (
+            0
+            if exoneracion != "NINGUNA"
+            else monto_reserva(
+                tramo["tarifa_hora_centavos"], tramo["bloque_minutos"], maximo
+            )
         )
         billetera = await billeteras.por_usuario(usuario["id"], bloquear=True)
         saldo = billetera["saldo_centavos"] if billetera else 0
@@ -93,31 +103,38 @@ async def iniciar(
                 "vehiculo_id": datos.vehiculo_id,
                 "tramo_id": tramo["id"],
                 "inicio_en": ahora,
-                "vence_en": ahora + timedelta(minutes=tramo["maximo_minutos"]),
+                "vence_en": ahora + timedelta(minutes=maximo),
+                "tarifa_hora_centavos": tramo["tarifa_hora_centavos"],
                 "tarifa_bloque_centavos": tramo["tarifa_bloque_centavos"],
                 "bloque_minutos": tramo["bloque_minutos"],
-                "maximo_minutos": tramo["maximo_minutos"],
+                "maximo_minutos": maximo,
                 "monto_reservado_centavos": reserva,
+                "exoneracion": exoneracion,
                 "latitud": round(datos.latitud, 6),
                 "longitud": round(datos.longitud, 6),
                 "idempotency_key": clave,
             }
         )
-        await billeteras.aplicar_movimiento(
-            dict(billetera),
-            tipo="DEBITO",
-            concepto="PARQUEO",
-            monto_centavos=reserva,
-            referencia=str(sesion_id),
-            sesion_id=sesion_id,
-            ahora=ahora,
-        )
+        if reserva > 0:
+            await billeteras.aplicar_movimiento(
+                dict(billetera),
+                tipo="DEBITO",
+                concepto="PARQUEO",
+                monto_centavos=reserva,
+                referencia=str(sesion_id),
+                sesion_id=sesion_id,
+                ahora=ahora,
+            )
         await RepositorioAuditoria(sesion).registrar(
             actor_id=usuario["id"],
             accion="SESION_INICIADA",
             entidad="sesiones_parqueo",
             entidad_id=sesion_id,
-            datos={"tramo_id": tramo["id"], "reserva_centavos": reserva},
+            datos={
+                "tramo_id": tramo["id"],
+                "reserva_centavos": reserva,
+                "exoneracion": exoneracion,
+            },
         )
         fila = await parqueo.obtener(sesion_id)
         return 201, a_sesion(fila, ahora).model_dump(mode="json")
@@ -147,7 +164,7 @@ async def finalizar(
         liquidacion = liquidar(
             fila["inicio_en"],
             ahora,
-            tarifa_bloque_centavos=fila["tarifa_bloque_centavos"],
+            tarifa_hora_centavos=fila["tarifa_hora_centavos"],
             bloque_minutos=fila["bloque_minutos"],
             maximo_minutos=fila["maximo_minutos"],
             reservado_centavos=fila["monto_reservado_centavos"],
